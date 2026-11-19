@@ -5,9 +5,10 @@
   document says which of them govern.
 - Adopted: site-planner reframe Amendments 15–18 (decided by Greg, 2026-11-17);
   A21, physical factory engineering (Greg, 2026-12-01); A22, the node-purity
-  setting as a scenario key (Greg, 2026-12-03).
-- Last revised: 2026-12-03 (reframe A22: the node-purity setting as a scenario
-  key; factory-inputs/2, run-inputs/2, portfolio-inputs/3).
+  setting as a scenario key (Greg, 2026-12-03); A24, the planner page's look,
+  defaults and storage bank (Greg, 2026-11-19; numbered at its rebase).
+- Last revised: 2026-12-04 (reframe A24: the planner page's look, defaults and
+  storage bank, rebased onto A21–A23).
 - Scope: the whole repository. `planning_data/ARCHITECTURE.md` covers the data
   layout only.
 
@@ -129,7 +130,7 @@ module is not built yet.
 | Power tables (generator, fuel, extractor figures) | `progression.power.load_power_tables` (the ledger it once served was retired) | reframe A19.1 item 4 |
 | PA demand | `gamedata.load_project_assembly` → `district.compose_bill` / `stock` | demand A1 |
 | PA pacing (bill ÷ T) | `progression.schedule` | carried as implementation, demand-side only |
-| Storage-priority banks, PA duration | `progression.timeline` (R8): FILLING then FULL segments, smart or standard splitter, container options by unlock | A15.2 (B3, Q6) |
+| Storage-priority banks, PA duration | `progression.timeline` (R8): FILLING then FULL segments, smart or standard splitter, container options by unlock; on a planned step via `run_plan.storage_timeline` (A24) | A15.2 (B3, Q6) |
 | Recipe expansion to quantities | `demand_expansion` (tier-blind, primary outputs): whole-run quantity totals | demand A1–A4; kept for whole-run totals, A19.1 |
 | Plan → physical flows (which producer feeds which consumer) | `physical_factory_run.inputs_from_plan`, declared `flow_allocation` (`proportional`) | reframe **A21.3** |
 | Building recipe owned (Blueprint Designer) | `progression.availability.building_recipe_owned` | A21.3 |
@@ -168,7 +169,7 @@ migrated explicitly, never read as something else.
 | `portfolio_run.py`, `site_planner_web/`, `neighborhoods.py` | site portfolio | current |
 | `factory_run.py` | factory planner (supply side) | current (R7) |
 | `run_plan.py` | run planner (demand side) | current (R9) |
-| `site_planner_web/planner.html`, `planner_catalog.py` | run and factory tracks in the browser (tabs: Playthrough, Run, Hand-off, Factory) | current (A20) |
+| `site_planner_web/planner.html`, `planner_catalog.py` | run and factory tracks in the browser (tabs: Playthrough, Run, Hand-off, Factory); storage-priority bank on the Run tab | current (A20, A24) |
 | `physical_factory_run.py` | factory planner, physical engineering (A21) | current |
 | `production_cli.py` | core inspection (tiers, solve, compare) | current |
 | `demand_expansion_cli.py` (+ Netlify viewer, `netlify.toml`) | quantity datasets | current |
@@ -208,6 +209,9 @@ Current, in force:
   - **A23** (2026-12-03: physical-engine corrections from the PR #17 review;
     gap crossings reserved, so the Dune figures move by one edge per gap
     connection);
+  - **A24** (decided 2026-11-19, numbered 2026-12-04: the page takes the look of Greg's
+    prototypes, starts pre-filled (the page only; no Python default), and shows the
+    storage-priority bank; node purity pre-filled with the Scenario's own value, A24.5);
   - A12: only Greg's stated facts in A12.2; A12.3 is a proposal.
 - `demand_expansion_scope_and_site_capacity.md`: A5 and A6 (in-game reads,
   post-reframe).
