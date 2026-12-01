@@ -76,6 +76,10 @@ for i,r in enumerate(D.itertuples()):
 pd.DataFrame(rows_).to_csv(P/'dune_incumbent_towers.csv',index=False,lineterminator='\n')
 pd.DataFrame([dict(candidate_id=sel_label,east1=X0+a[0]*8+4,north1=Y0+a[1]*8+4,east2=X0+b[0]*8+4,north2=Y0+b[1]*8+4,slots=v,width_F=math.ceil(v/3),strip_tiles=json.dumps(sorted(widths_[a,b]),default=int)) for (a,b),v in loads_.items()]).to_csv(P/'dune_incumbent_lanes.csv',index=False,lineterminator='\n')
 pd.DataFrame([dict(candidate_id=sel_label,source=s,destination=t,items_min=q,raw=raw,access=bool(path),corridor_m=(len(path)-1)*8 if path else None) for s,t,q,raw,path in paths_]).to_csv(P/'dune_incumbent_connections.csv',index=False,lineterminator='\n')
+# the reserved primary-lane tiles the network() step costs prefer (an input to
+# the baseline network; the engine regression needs the same reservation)
+with open(P/'dune_incumbent_reserved_tiles.json','w',newline='\n') as fh:
+    json.dump(sorted([int(x),int(y)] for y,x in zip(*np.where(reserve))),fh)
 print('incumbent exported',sel_label,sel_m,flush=True)
 '''
 

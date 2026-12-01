@@ -1,0 +1,2263 @@
+{
+ "schema": "physical-inputs/1",
+ "source": {
+  "kind": "declared",
+  "label": "Dune Desert prototype 2026-11-30, inherited schedule and peak-envelope flows (not an LP plan)",
+  "digest": null
+ },
+ "world": {
+  "world_extract_id": "world_502094",
+  "world_config_id": "default_502094"
+ },
+ "grid": {
+  "origin_east_m": 0.0,
+  "origin_north_m": 0.0,
+  "foundation_m": 8.0,
+  "orientation_deg": 0.0
+ },
+ "region": {
+  "east_min_m": 3504,
+  "east_max_m": 4248,
+  "north_min_m": 2000,
+  "north_max_m": 2800
+ },
+ "operating_states": [
+  {
+   "state_id": "peak_envelope",
+   "description": "the prototype's consolidated peak per link; NOT a simultaneous scenario"
+  }
+ ],
+ "processes": [
+  {
+   "process_id": "Iron 1",
+   "recipe_id": "proto:Iron",
+   "building_id": "Build_FoundryMk1_C",
+   "machines": 3,
+   "clock": 1.0,
+   "machine_equivalents": 3.0,
+   "inputs": [
+    {
+     "item_id": "Desc_OreCopper_C",
+     "rate_per_min": 14.718933333333332
+    },
+    {
+     "item_id": "Desc_OreIron_C",
+     "rate_per_min": 29.437866666666665
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Iron",
+     "rate_per_min": 220.784
+    }
+   ]
+  },
+  {
+   "process_id": "Copper 1",
+   "recipe_id": "proto:Copper",
+   "building_id": "Build_FoundryMk1_C",
+   "machines": 3,
+   "clock": 1.0,
+   "machine_equivalents": 3.0,
+   "inputs": [
+    {
+     "item_id": "Desc_OreCopper_C",
+     "rate_per_min": 44.333400000000005
+    },
+    {
+     "item_id": "Desc_OreIron_C",
+     "rate_per_min": 44.333400000000005
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Copper",
+     "rate_per_min": 221.66699999999997
+    }
+   ]
+  },
+  {
+   "process_id": "Steel 1",
+   "recipe_id": "proto:Steel",
+   "building_id": "Build_FoundryMk1_C",
+   "machines": 7,
+   "clock": 1.0,
+   "machine_equivalents": 7.0,
+   "inputs": [
+    {
+     "item_id": "Desc_Coal_C",
+     "rate_per_min": 131.374
+    },
+    {
+     "item_id": "proto:Iron",
+     "rate_per_min": 131.374
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Steel",
+     "rate_per_min": 394.124
+    }
+   ]
+  },
+  {
+   "process_id": "Concrete 1",
+   "recipe_id": "proto:Concrete",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 17,
+   "clock": 1.0,
+   "machine_equivalents": 17.0,
+   "inputs": [
+    {
+     "item_id": "Desc_Stone_C",
+     "rate_per_min": 254.117
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Concrete",
+     "rate_per_min": 254.118
+    }
+   ]
+  },
+  {
+   "process_id": "Beams 1",
+   "recipe_id": "proto:Beams",
+   "building_id": "Build_FoundryMk1_C",
+   "machines": 9,
+   "clock": 1.0,
+   "machine_equivalents": 9.0,
+   "inputs": [
+    {
+     "item_id": "proto:Concrete",
+     "rate_per_min": 178.067
+    },
+    {
+     "item_id": "proto:Steel",
+     "rate_per_min": 267.101
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Beams",
+     "rate_per_min": 490.651
+    }
+   ]
+  },
+  {
+   "process_id": "Pipes 1",
+   "recipe_id": "proto:Pipes",
+   "building_id": "Build_FoundryMk1_C",
+   "machines": 4,
+   "clock": 1.0,
+   "machine_equivalents": 4.0,
+   "inputs": [
+    {
+     "item_id": "proto:Concrete",
+     "rate_per_min": 37.613
+    },
+    {
+     "item_id": "proto:Steel",
+     "rate_per_min": 37.613
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Pipes",
+     "rate_per_min": 188.063
+    }
+   ]
+  },
+  {
+   "process_id": "Wire 1",
+   "recipe_id": "proto:Wire",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 9,
+   "clock": 1.0,
+   "machine_equivalents": 9.0,
+   "inputs": [
+    {
+     "item_id": "proto:Copper",
+     "rate_per_min": 135.0
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Wire",
+     "rate_per_min": 298.0
+    }
+   ]
+  },
+  {
+   "process_id": "Cable 1",
+   "recipe_id": "proto:Cable",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 5,
+   "clock": 1.0,
+   "machine_equivalents": 5.0,
+   "inputs": [
+    {
+     "item_id": "proto:Wire",
+     "rate_per_min": 150.0
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Cable",
+     "rate_per_min": 150.0
+    }
+   ]
+  },
+  {
+   "process_id": "RIP 1",
+   "recipe_id": "proto:RIP",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 11,
+   "clock": 1.0,
+   "machine_equivalents": 11.0,
+   "inputs": [
+    {
+     "item_id": "proto:Plates",
+     "rate_per_min": 268.229
+    },
+    {
+     "item_id": "proto:Screws",
+     "rate_per_min": 697.3959999999998
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:RIP",
+     "rate_per_min": 160.938
+    }
+   ]
+  },
+  {
+   "process_id": "Plates 1",
+   "recipe_id": "proto:Plates",
+   "building_id": "Build_FoundryMk1_C",
+   "machines": 6,
+   "clock": 1.0,
+   "machine_equivalents": 6.0,
+   "inputs": [
+    {
+     "item_id": "proto:Iron",
+     "rate_per_min": 89.41000000000001
+    },
+    {
+     "item_id": "proto:Steel",
+     "rate_per_min": 89.41
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Plates",
+     "rate_per_min": 268.229
+    }
+   ]
+  },
+  {
+   "process_id": "Screws RIP",
+   "recipe_id": "proto:Screws",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 3,
+   "clock": 1.0,
+   "machine_equivalents": 3.0,
+   "inputs": [
+    {
+     "item_id": "proto:Beams",
+     "rate_per_min": 13.411448849352889
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Screws",
+     "rate_per_min": 697.3959999999998
+    }
+   ]
+  },
+  {
+   "process_id": "Frames 1",
+   "recipe_id": "proto:Frames",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 25,
+   "clock": 1.0,
+   "machine_equivalents": 25.0,
+   "inputs": [
+    {
+     "item_id": "proto:RIP",
+     "rate_per_min": 60.938
+    },
+    {
+     "item_id": "proto:Screws",
+     "rate_per_min": 853.125
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Frames",
+     "rate_per_min": 151.875
+    }
+   ]
+  },
+  {
+   "process_id": "Screws Frames",
+   "recipe_id": "proto:Screws",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 4,
+   "clock": 1.0,
+   "machine_equivalents": 4.0,
+   "inputs": [
+    {
+     "item_id": "proto:Beams",
+     "rate_per_min": 16.40623447740478
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Screws",
+     "rate_per_min": 853.125
+    }
+   ]
+  },
+  {
+   "process_id": "Rotors 1",
+   "recipe_id": "proto:Rotors",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 12,
+   "clock": 1.0,
+   "machine_equivalents": 12.0,
+   "inputs": [
+    {
+     "item_id": "proto:Screws",
+     "rate_per_min": 563.333
+    },
+    {
+     "item_id": "proto:Sheets",
+     "rate_per_min": 86.667
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Rotors",
+     "rate_per_min": 130.0
+    }
+   ]
+  },
+  {
+   "process_id": "Sheets 1",
+   "recipe_id": "proto:Sheets",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 9,
+   "clock": 1.0,
+   "machine_equivalents": 9.0,
+   "inputs": [
+    {
+     "item_id": "proto:Copper",
+     "rate_per_min": 86.66699999999999
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Sheets",
+     "rate_per_min": 86.667
+    }
+   ]
+  },
+  {
+   "process_id": "Screws Rotors",
+   "recipe_id": "proto:Screws",
+   "building_id": "Build_ConstructorMk1_C",
+   "machines": 3,
+   "clock": 1.0,
+   "machine_equivalents": 3.0,
+   "inputs": [
+    {
+     "item_id": "proto:Beams",
+     "rate_per_min": 10.833316673242336
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Screws",
+     "rate_per_min": 563.333
+    }
+   ]
+  },
+  {
+   "process_id": "Stators 1",
+   "recipe_id": "proto:Stators",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 15,
+   "clock": 1.0,
+   "machine_equivalents": 15.0,
+   "inputs": [
+    {
+     "item_id": "proto:Pipes",
+     "rate_per_min": 74.0
+    },
+    {
+     "item_id": "proto:Wire",
+     "rate_per_min": 148.0
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Stators",
+     "rate_per_min": 84.0
+    }
+   ]
+  },
+  {
+   "process_id": "Motors 1",
+   "recipe_id": "proto:Motors",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 6,
+   "clock": 1.0,
+   "machine_equivalents": 6.0,
+   "inputs": [
+    {
+     "item_id": "proto:Rotors",
+     "rate_per_min": 30.0
+    },
+    {
+     "item_id": "proto:Stators",
+     "rate_per_min": 30.0
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:Motors",
+     "rate_per_min": 30.0
+    }
+   ]
+  },
+  {
+   "process_id": "EIB 1",
+   "recipe_id": "proto:EIB",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 9,
+   "clock": 1.0,
+   "machine_equivalents": 9.0,
+   "inputs": [
+    {
+     "item_id": "proto:Concrete",
+     "rate_per_min": 32.813
+    },
+    {
+     "item_id": "proto:Pipes",
+     "rate_per_min": 65.625
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:EIB",
+     "rate_per_min": 32.8125
+    }
+   ]
+  },
+  {
+   "process_id": "SP 1",
+   "recipe_id": "proto:SP",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 27,
+   "clock": 1.0,
+   "machine_equivalents": 27.0,
+   "inputs": [
+    {
+     "item_id": "proto:RIP",
+     "rate_per_min": 54.0
+    },
+    {
+     "item_id": "proto:Rotors",
+     "rate_per_min": 54.0
+    }
+   ],
+   "outputs": []
+  },
+  {
+   "process_id": "SP 2",
+   "recipe_id": "proto:SP",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 23,
+   "clock": 1.0,
+   "machine_equivalents": 23.0,
+   "inputs": [
+    {
+     "item_id": "proto:RIP",
+     "rate_per_min": 46.0
+    },
+    {
+     "item_id": "proto:Rotors",
+     "rate_per_min": 46.0
+    }
+   ],
+   "outputs": []
+  },
+  {
+   "process_id": "VF 1",
+   "recipe_id": "proto:VF",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 27,
+   "clock": 1.0,
+   "machine_equivalents": 27.0,
+   "inputs": [
+    {
+     "item_id": "proto:Beams",
+     "rate_per_min": 202.5
+    },
+    {
+     "item_id": "proto:Frames",
+     "rate_per_min": 67.5
+    }
+   ],
+   "outputs": []
+  },
+  {
+   "process_id": "VF 2",
+   "recipe_id": "proto:VF",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 21,
+   "clock": 1.0,
+   "machine_equivalents": 21.0,
+   "inputs": [
+    {
+     "item_id": "proto:Beams",
+     "rate_per_min": 157.5
+    },
+    {
+     "item_id": "proto:Frames",
+     "rate_per_min": 52.5
+    }
+   ],
+   "outputs": []
+  },
+  {
+   "process_id": "AW 1",
+   "recipe_id": "proto:AW",
+   "building_id": "Build_AssemblerMk1_C",
+   "machines": 12,
+   "clock": 1.0,
+   "machine_equivalents": 12.0,
+   "inputs": [
+    {
+     "item_id": "proto:Cable",
+     "rate_per_min": 150.0
+    },
+    {
+     "item_id": "proto:Stators",
+     "rate_per_min": 30.0
+    }
+   ],
+   "outputs": []
+  },
+  {
+   "process_id": "HMF",
+   "recipe_id": "proto:HMF",
+   "building_id": "Build_ManufacturerMk1_C",
+   "machines": 1,
+   "clock": 1.0,
+   "machine_equivalents": 1.0,
+   "inputs": [
+    {
+     "item_id": "proto:Concrete",
+     "rate_per_min": 5.625
+    },
+    {
+     "item_id": "proto:EIB",
+     "rate_per_min": 2.8125
+    },
+    {
+     "item_id": "proto:Frames",
+     "rate_per_min": 1.875
+    },
+    {
+     "item_id": "proto:Pipes",
+     "rate_per_min": 8.438
+    }
+   ],
+   "outputs": [
+    {
+     "item_id": "proto:HMF",
+     "rate_per_min": 2.8125
+    }
+   ]
+  }
+ ],
+ "ingress": [
+  {
+   "ingress_id": "OreIron@3749,2599",
+   "socket_id": "BP_ResourceNode233",
+   "item_id": "Desc_OreIron_C",
+   "east_m": 3749.0,
+   "north_m": 2599.0
+  },
+  {
+   "ingress_id": "OreIron@3777,2542",
+   "socket_id": "BP_ResourceNode236",
+   "item_id": "Desc_OreIron_C",
+   "east_m": 3777.0,
+   "north_m": 2542.0
+  },
+  {
+   "ingress_id": "OreCopper@3817,2683",
+   "socket_id": "BP_ResourceNode237",
+   "item_id": "Desc_OreCopper_C",
+   "east_m": 3817.0,
+   "north_m": 2683.0
+  },
+  {
+   "ingress_id": "Coal@3995,2554",
+   "socket_id": "BP_ResourceNode616",
+   "item_id": "Desc_Coal_C",
+   "east_m": 3995.0,
+   "north_m": 2554.0
+  },
+  {
+   "ingress_id": "Coal@4004,2629",
+   "socket_id": "BP_ResourceNode498",
+   "item_id": "Desc_Coal_C",
+   "east_m": 4004.0,
+   "north_m": 2629.0
+  },
+  {
+   "ingress_id": "Stone@3860,2544",
+   "socket_id": "BP_ResourceNode229",
+   "item_id": "Desc_Stone_C",
+   "east_m": 3860.0,
+   "north_m": 2544.0
+  }
+ ],
+ "flows": [
+  {
+   "flow_id": "f0001",
+   "item_id": "proto:Beams",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "Beams depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 90.0
+   }
+  },
+  {
+   "flow_id": "f0002",
+   "item_id": "proto:Beams",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "VF 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 202.5
+   }
+  },
+  {
+   "flow_id": "f0003",
+   "item_id": "proto:Beams",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "VF 2"
+   },
+   "rate_per_min": {
+    "peak_envelope": 157.5
+   }
+  },
+  {
+   "flow_id": "f0004",
+   "item_id": "proto:Cable",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Cable 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "AW 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 150.0
+   }
+  },
+  {
+   "flow_id": "f0005",
+   "item_id": "proto:Concrete",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Concrete 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 178.067
+   }
+  },
+  {
+   "flow_id": "f0006",
+   "item_id": "proto:Concrete",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Concrete 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "EIB 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 32.813
+   }
+  },
+  {
+   "flow_id": "f0007",
+   "item_id": "proto:Concrete",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Concrete 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "HMF"
+   },
+   "rate_per_min": {
+    "peak_envelope": 5.625
+   }
+  },
+  {
+   "flow_id": "f0008",
+   "item_id": "proto:Concrete",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Concrete 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Pipes 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 37.613
+   }
+  },
+  {
+   "flow_id": "f0009",
+   "item_id": "proto:Copper",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Copper 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Sheets 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 86.66699999999999
+   }
+  },
+  {
+   "flow_id": "f0010",
+   "item_id": "proto:Copper",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Copper 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Wire 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 135.0
+   }
+  },
+  {
+   "flow_id": "f0011",
+   "item_id": "proto:EIB",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "EIB 1"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "EIB depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 30.0
+   }
+  },
+  {
+   "flow_id": "f0012",
+   "item_id": "proto:EIB",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "EIB 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "HMF"
+   },
+   "rate_per_min": {
+    "peak_envelope": 2.8125
+   }
+  },
+  {
+   "flow_id": "f0013",
+   "item_id": "proto:Frames",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Frames 1"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "Frames depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 30.0
+   }
+  },
+  {
+   "flow_id": "f0014",
+   "item_id": "proto:Frames",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Frames 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "HMF"
+   },
+   "rate_per_min": {
+    "peak_envelope": 1.875
+   }
+  },
+  {
+   "flow_id": "f0015",
+   "item_id": "proto:Frames",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Frames 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "VF 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 67.5
+   }
+  },
+  {
+   "flow_id": "f0016",
+   "item_id": "proto:Frames",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Frames 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "VF 2"
+   },
+   "rate_per_min": {
+    "peak_envelope": 52.5
+   }
+  },
+  {
+   "flow_id": "f0017",
+   "item_id": "proto:HMF",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "HMF"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "HMF depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 2.8125
+   }
+  },
+  {
+   "flow_id": "f0018",
+   "item_id": "proto:Iron",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Iron 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Plates 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 89.41000000000001
+   }
+  },
+  {
+   "flow_id": "f0019",
+   "item_id": "proto:Iron",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Iron 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Steel 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 131.374
+   }
+  },
+  {
+   "flow_id": "f0020",
+   "item_id": "proto:Motors",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Motors 1"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "Motors depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 30.0
+   }
+  },
+  {
+   "flow_id": "f0021",
+   "item_id": "proto:Pipes",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Pipes 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "EIB 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 65.625
+   }
+  },
+  {
+   "flow_id": "f0022",
+   "item_id": "proto:Pipes",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Pipes 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "HMF"
+   },
+   "rate_per_min": {
+    "peak_envelope": 8.438
+   }
+  },
+  {
+   "flow_id": "f0023",
+   "item_id": "proto:Pipes",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Pipes 1"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "Pipes depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 40.0
+   }
+  },
+  {
+   "flow_id": "f0024",
+   "item_id": "proto:Pipes",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Pipes 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Stators 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 74.0
+   }
+  },
+  {
+   "flow_id": "f0025",
+   "item_id": "proto:Plates",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Plates 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "RIP 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 268.229
+   }
+  },
+  {
+   "flow_id": "f0026",
+   "item_id": "proto:RIP",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "RIP 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Frames 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 60.938
+   }
+  },
+  {
+   "flow_id": "f0027",
+   "item_id": "proto:RIP",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "RIP 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "SP 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 54.0
+   }
+  },
+  {
+   "flow_id": "f0028",
+   "item_id": "proto:RIP",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "RIP 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "SP 2"
+   },
+   "rate_per_min": {
+    "peak_envelope": 46.0
+   }
+  },
+  {
+   "flow_id": "f0029",
+   "item_id": "proto:Rotors",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Rotors 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Motors 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 30.0
+   }
+  },
+  {
+   "flow_id": "f0030",
+   "item_id": "proto:Rotors",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Rotors 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "SP 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 54.0
+   }
+  },
+  {
+   "flow_id": "f0031",
+   "item_id": "proto:Rotors",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Rotors 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "SP 2"
+   },
+   "rate_per_min": {
+    "peak_envelope": 46.0
+   }
+  },
+  {
+   "flow_id": "f0032",
+   "item_id": "proto:Sheets",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Sheets 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Rotors 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 86.667
+   }
+  },
+  {
+   "flow_id": "f0033",
+   "item_id": "proto:Stators",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Stators 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "AW 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 30.0
+   }
+  },
+  {
+   "flow_id": "f0034",
+   "item_id": "proto:Stators",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Stators 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Motors 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 30.0
+   }
+  },
+  {
+   "flow_id": "f0035",
+   "item_id": "proto:Stators",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Stators 1"
+   },
+   "sink": {
+    "kind": "storage",
+    "id": "Stators depot"
+   },
+   "rate_per_min": {
+    "peak_envelope": 24.0
+   }
+  },
+  {
+   "flow_id": "f0036",
+   "item_id": "proto:Steel",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Steel 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 267.101
+   }
+  },
+  {
+   "flow_id": "f0037",
+   "item_id": "proto:Steel",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Steel 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Pipes 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 37.613
+   }
+  },
+  {
+   "flow_id": "f0038",
+   "item_id": "proto:Steel",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Steel 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Plates 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 89.41
+   }
+  },
+  {
+   "flow_id": "f0039",
+   "item_id": "proto:Wire",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Wire 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Cable 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 150.0
+   }
+  },
+  {
+   "flow_id": "f0040",
+   "item_id": "proto:Wire",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Wire 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Stators 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 148.0
+   }
+  },
+  {
+   "flow_id": "f0041",
+   "item_id": "proto:Beams",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Screws RIP"
+   },
+   "rate_per_min": {
+    "peak_envelope": 13.411448849352889
+   }
+  },
+  {
+   "flow_id": "f0042",
+   "item_id": "proto:Screws",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Screws RIP"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "RIP 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 697.3959999999998
+   }
+  },
+  {
+   "flow_id": "f0043",
+   "item_id": "proto:Beams",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Screws Frames"
+   },
+   "rate_per_min": {
+    "peak_envelope": 16.40623447740478
+   }
+  },
+  {
+   "flow_id": "f0044",
+   "item_id": "proto:Screws",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Screws Frames"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Frames 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 853.125
+   }
+  },
+  {
+   "flow_id": "f0045",
+   "item_id": "proto:Beams",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Beams 1"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Screws Rotors"
+   },
+   "rate_per_min": {
+    "peak_envelope": 10.833316673242336
+   }
+  },
+  {
+   "flow_id": "f0046",
+   "item_id": "proto:Screws",
+   "carrier": "belt",
+   "source": {
+    "kind": "process",
+    "id": "Screws Rotors"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Rotors 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 563.333
+   }
+  },
+  {
+   "flow_id": "f0047",
+   "item_id": "Desc_OreIron_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "OreIron@3749,2599"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Iron 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 14.718933333333332
+   }
+  },
+  {
+   "flow_id": "f0048",
+   "item_id": "Desc_OreIron_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "OreIron@3777,2542"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Iron 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 14.718933333333332
+   }
+  },
+  {
+   "flow_id": "f0049",
+   "item_id": "Desc_OreCopper_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "OreCopper@3817,2683"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Iron 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 14.718933333333332
+   }
+  },
+  {
+   "flow_id": "f0050",
+   "item_id": "Desc_OreIron_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "OreIron@3749,2599"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Copper 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 22.166700000000002
+   }
+  },
+  {
+   "flow_id": "f0051",
+   "item_id": "Desc_OreIron_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "OreIron@3777,2542"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Copper 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 22.166700000000002
+   }
+  },
+  {
+   "flow_id": "f0052",
+   "item_id": "Desc_OreCopper_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "OreCopper@3817,2683"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Copper 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 44.333400000000005
+   }
+  },
+  {
+   "flow_id": "f0053",
+   "item_id": "Desc_Coal_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "Coal@3995,2554"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Steel 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 65.687
+   }
+  },
+  {
+   "flow_id": "f0054",
+   "item_id": "Desc_Coal_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "Coal@4004,2629"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Steel 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 65.687
+   }
+  },
+  {
+   "flow_id": "f0055",
+   "item_id": "Desc_Stone_C",
+   "carrier": "belt",
+   "source": {
+    "kind": "ingress",
+    "id": "Stone@3860,2544"
+   },
+   "sink": {
+    "kind": "process",
+    "id": "Concrete 1"
+   },
+   "rate_per_min": {
+    "peak_envelope": 254.117
+   }
+  }
+ ],
+ "transport": {
+  "carriers": {
+   "belt": {
+    "capacity_per_min": 270.0,
+    "mark": "Mk.3"
+   }
+  },
+  "lanes_per_foundation": 3
+ },
+ "construction": {
+  "module_library": "planning_data/planning/model/construction/construction_modules.csv"
+ },
+ "grouping": {
+  "split_flow_rule": "proportional",
+  "groups": [
+   {
+    "complex_id": "Iron 1",
+    "members": [
+     {
+      "process_id": "Iron 1",
+      "machine_equivalents": 3.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Copper 1",
+    "members": [
+     {
+      "process_id": "Copper 1",
+      "machine_equivalents": 3.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Steel 1",
+    "members": [
+     {
+      "process_id": "Steel 1",
+      "machine_equivalents": 7.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Concrete 1",
+    "members": [
+     {
+      "process_id": "Concrete 1",
+      "machine_equivalents": 17.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Beams 1",
+    "members": [
+     {
+      "process_id": "Beams 1",
+      "machine_equivalents": 9.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Pipes 1",
+    "members": [
+     {
+      "process_id": "Pipes 1",
+      "machine_equivalents": 4.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Wire 1",
+    "members": [
+     {
+      "process_id": "Wire 1",
+      "machine_equivalents": 9.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Cable 1",
+    "members": [
+     {
+      "process_id": "Cable 1",
+      "machine_equivalents": 5.0
+     }
+    ]
+   },
+   {
+    "complex_id": "RIP 1",
+    "members": [
+     {
+      "process_id": "RIP 1",
+      "machine_equivalents": 11.0
+     },
+     {
+      "process_id": "Plates 1",
+      "machine_equivalents": 6.0
+     },
+     {
+      "process_id": "Screws RIP",
+      "machine_equivalents": 3.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Frames 1",
+    "members": [
+     {
+      "process_id": "Frames 1",
+      "machine_equivalents": 25.0
+     },
+     {
+      "process_id": "Screws Frames",
+      "machine_equivalents": 4.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Rotors 1",
+    "members": [
+     {
+      "process_id": "Rotors 1",
+      "machine_equivalents": 12.0
+     },
+     {
+      "process_id": "Sheets 1",
+      "machine_equivalents": 9.0
+     },
+     {
+      "process_id": "Screws Rotors",
+      "machine_equivalents": 3.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Stators 1",
+    "members": [
+     {
+      "process_id": "Stators 1",
+      "machine_equivalents": 15.0
+     }
+    ]
+   },
+   {
+    "complex_id": "Motors 1",
+    "members": [
+     {
+      "process_id": "Motors 1",
+      "machine_equivalents": 6.0
+     }
+    ]
+   },
+   {
+    "complex_id": "EIB 1",
+    "members": [
+     {
+      "process_id": "EIB 1",
+      "machine_equivalents": 9.0
+     }
+    ]
+   },
+   {
+    "complex_id": "SP 1",
+    "members": [
+     {
+      "process_id": "SP 1",
+      "machine_equivalents": 27.0
+     }
+    ]
+   },
+   {
+    "complex_id": "SP 2",
+    "members": [
+     {
+      "process_id": "SP 2",
+      "machine_equivalents": 23.0
+     }
+    ]
+   },
+   {
+    "complex_id": "VF 1",
+    "members": [
+     {
+      "process_id": "VF 1",
+      "machine_equivalents": 27.0
+     }
+    ]
+   },
+   {
+    "complex_id": "VF 2",
+    "members": [
+     {
+      "process_id": "VF 2",
+      "machine_equivalents": 21.0
+     }
+    ]
+   },
+   {
+    "complex_id": "AW 1",
+    "members": [
+     {
+      "process_id": "AW 1",
+      "machine_equivalents": 12.0
+     }
+    ]
+   },
+   {
+    "complex_id": "HMF",
+    "members": [
+     {
+      "process_id": "HMF",
+      "machine_equivalents": 1.0
+     }
+    ]
+   }
+  ]
+ },
+ "policy": "planning_data/analysis/policies/physical_factory_v1.json",
+ "locked": [],
+ "reserved_tiles": [
+  [
+   25,
+   60
+  ],
+  [
+   26,
+   60
+  ],
+  [
+   27,
+   60
+  ],
+  [
+   28,
+   60
+  ],
+  [
+   29,
+   37
+  ],
+  [
+   29,
+   38
+  ],
+  [
+   29,
+   39
+  ],
+  [
+   29,
+   40
+  ],
+  [
+   29,
+   41
+  ],
+  [
+   29,
+   42
+  ],
+  [
+   29,
+   60
+  ],
+  [
+   30,
+   37
+  ],
+  [
+   30,
+   38
+  ],
+  [
+   30,
+   39
+  ],
+  [
+   30,
+   40
+  ],
+  [
+   30,
+   41
+  ],
+  [
+   30,
+   42
+  ],
+  [
+   30,
+   43
+  ],
+  [
+   30,
+   59
+  ],
+  [
+   30,
+   60
+  ],
+  [
+   31,
+   41
+  ],
+  [
+   31,
+   42
+  ],
+  [
+   31,
+   43
+  ],
+  [
+   31,
+   44
+  ],
+  [
+   31,
+   59
+  ],
+  [
+   32,
+   42
+  ],
+  [
+   32,
+   43
+  ],
+  [
+   32,
+   44
+  ],
+  [
+   32,
+   59
+  ],
+  [
+   35,
+   62
+  ],
+  [
+   36,
+   47
+  ],
+  [
+   36,
+   48
+  ],
+  [
+   36,
+   49
+  ],
+  [
+   36,
+   50
+  ],
+  [
+   36,
+   51
+  ],
+  [
+   36,
+   52
+  ],
+  [
+   36,
+   62
+  ],
+  [
+   37,
+   51
+  ],
+  [
+   37,
+   52
+  ],
+  [
+   37,
+   62
+  ],
+  [
+   38,
+   51
+  ],
+  [
+   38,
+   52
+  ],
+  [
+   38,
+   62
+  ],
+  [
+   38,
+   63
+  ],
+  [
+   39,
+   51
+  ],
+  [
+   39,
+   52
+  ],
+  [
+   39,
+   63
+  ],
+  [
+   40,
+   51
+  ],
+  [
+   40,
+   52
+  ],
+  [
+   41,
+   51
+  ],
+  [
+   41,
+   52
+  ],
+  [
+   42,
+   51
+  ],
+  [
+   42,
+   52
+  ],
+  [
+   42,
+   62
+  ],
+  [
+   42,
+   63
+  ],
+  [
+   43,
+   62
+  ],
+  [
+   43,
+   63
+  ],
+  [
+   44,
+   62
+  ],
+  [
+   44,
+   63
+  ],
+  [
+   45,
+   51
+  ],
+  [
+   45,
+   62
+  ],
+  [
+   45,
+   63
+  ],
+  [
+   46,
+   51
+  ],
+  [
+   46,
+   52
+  ],
+  [
+   46,
+   53
+  ],
+  [
+   46,
+   54
+  ],
+  [
+   46,
+   62
+  ],
+  [
+   46,
+   63
+  ],
+  [
+   47,
+   50
+  ],
+  [
+   47,
+   51
+  ],
+  [
+   47,
+   52
+  ],
+  [
+   47,
+   53
+  ],
+  [
+   47,
+   54
+  ],
+  [
+   47,
+   62
+  ],
+  [
+   47,
+   63
+  ],
+  [
+   47,
+   64
+  ],
+  [
+   48,
+   50
+  ],
+  [
+   48,
+   51
+  ],
+  [
+   48,
+   52
+  ],
+  [
+   48,
+   53
+  ],
+  [
+   48,
+   54
+  ],
+  [
+   48,
+   55
+  ],
+  [
+   48,
+   56
+  ],
+  [
+   48,
+   57
+  ],
+  [
+   48,
+   58
+  ],
+  [
+   48,
+   59
+  ],
+  [
+   48,
+   62
+  ],
+  [
+   48,
+   63
+  ],
+  [
+   48,
+   64
+  ],
+  [
+   49,
+   49
+  ],
+  [
+   49,
+   50
+  ],
+  [
+   49,
+   57
+  ],
+  [
+   49,
+   58
+  ],
+  [
+   49,
+   59
+  ],
+  [
+   49,
+   63
+  ],
+  [
+   49,
+   64
+  ],
+  [
+   50,
+   45
+  ],
+  [
+   50,
+   46
+  ],
+  [
+   50,
+   47
+  ],
+  [
+   50,
+   48
+  ],
+  [
+   50,
+   49
+  ],
+  [
+   50,
+   63
+  ],
+  [
+   50,
+   64
+  ],
+  [
+   51,
+   43
+  ],
+  [
+   51,
+   44
+  ],
+  [
+   51,
+   45
+  ],
+  [
+   51,
+   46
+  ],
+  [
+   51,
+   63
+  ],
+  [
+   51,
+   64
+  ],
+  [
+   52,
+   43
+  ],
+  [
+   52,
+   44
+  ],
+  [
+   52,
+   45
+  ],
+  [
+   52,
+   46
+  ],
+  [
+   52,
+   63
+  ],
+  [
+   52,
+   64
+  ],
+  [
+   53,
+   58
+  ],
+  [
+   53,
+   59
+  ],
+  [
+   53,
+   60
+  ],
+  [
+   53,
+   61
+  ],
+  [
+   53,
+   62
+  ],
+  [
+   53,
+   63
+  ],
+  [
+   53,
+   64
+  ],
+  [
+   53,
+   65
+  ],
+  [
+   53,
+   66
+  ],
+  [
+   54,
+   58
+  ],
+  [
+   54,
+   59
+  ],
+  [
+   54,
+   60
+  ],
+  [
+   54,
+   64
+  ],
+  [
+   54,
+   65
+  ],
+  [
+   54,
+   66
+  ],
+  [
+   55,
+   65
+  ],
+  [
+   55,
+   66
+  ]
+ ],
+ "seed": 20261201
+}

@@ -14,6 +14,11 @@ Background research, preserved. Nothing in `tools/` imports it
 | `handoff/reference_inputs/*.zip` | Six biome functional-grouping bundles (Dune Desert, Grass Fields, Northern Forest; each with and without wiki/biome-grid columns). Site-level district and node groupings keyed by legacy `standard_node_*` IDs, not physical layouts |
 | `reproduce.py` | Re-runs the prototype chain from repository data in a disposable directory and exports the selected incumbent |
 | `incumbent/` | That export: `dune_incumbent_{towers,lanes,connections,metrics}.csv`, every row tagged `candidate_id=baseline` |
+| `incumbent/dune_incumbent_reserved_tiles.json` | The 132 reserved primary-lane tiles the prototype's network step prefers (an input to its baseline network) |
+| `make_dune_fixture.py` | Writes `tests/fixtures/physical/dune_prototype_{inputs,layout}.json`: the prototype as a declared `physical-inputs/1` |
+| `reconcile_dune_production.py` | The inherited schedule against the live factory planner at the handoff's targets; then the engine on that plan, with Screws centralised and localised |
+| `generalization.py` | The engine over the biome cases (live plans from `factory_run`) |
+| `generalization/` | Their summaries: `summary.csv`, `dune_production_reconciliation.csv`, `dune_reconciled_physical.csv` |
 
 `.gitattributes` marks `handoff/**` `-text`, so the CRLF CSVs are stored as
 delivered and the archive manifest still verifies: 60 of 60 present files
