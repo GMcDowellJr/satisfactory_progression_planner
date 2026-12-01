@@ -64,3 +64,17 @@ python scripts\calibrate_foundation_fixture.py planning_data\analysis\calibratio
 ```
 
 The PHM fixture remains a support/overhang calibration case and now also anchors the Medium flat-pad scale. Because the real deck is irregular, the fixture validates support behavior directly on its placed foundations rather than asserting that its entire outer bounding rectangle must qualify.
+
+## Module-scale footprints (site-planner reframe A21)
+
+`module_footprints.py` evaluates small production-module footprints (4x4, 4x8,
+4x12 F and any other rectangle, both rotations) on a declared foundation grid
+over a region of interest. It is the third surface family beside the v9
+industrial pads and the corridor topology. Every qualifying placement is
+returned, not only the largest, because a smaller site is often the more
+useful one when packing modules. It reads terrain through `io.load_world_raster`
+and keeps `plane_fit`'s provenance meanings. Consumers: `tools/physical_factory_tool`.
+Tests: `tests/test_physical_factory_terrain.py` and `tests/test_physical_factory_dune.py`
+(default suite), which reproduce the 2026-11-30 prototype's candidate counts on
+the build-502094 terrain.
+

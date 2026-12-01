@@ -20,3 +20,8 @@ sys.path.insert(0, str(REPO / "tools" / "realization" / "src"))
 #: since each boundary test scans its own `src/` and nothing else.
 sys.path.insert(0, str(REPO / "tools" / "busmodel" / "src"))
 sys.path.insert(0, str(REPO / "tools" / "demand_expansion" / "src"))
+#: The physical engine (site-planner reframe A21) and the build-surface module
+#: it extends for module-scale footprints. Neither is a production package;
+#: tests/test_physical_factory_import_boundary.py keeps it that way.
+sys.path.insert(0, str(REPO / "tools" / "build_surface_tool" / "src"))
+sys.path.insert(0, str(REPO / "tools" / "physical_factory_tool" / "src"))
