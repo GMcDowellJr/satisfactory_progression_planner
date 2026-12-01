@@ -242,9 +242,11 @@ Everything else under `docs/decisions/`, `docs/plans/` and `docs/product/` is
   recommendation adopted by Greg).
 - Scanned-but-unclaimed hard-drive offers and pool odds (A15.2 B5): deferred.
 - Storage withdrawals: ignored (A16.1).
-- Physical engineering (A21.9): the objective profile, a world configuration
-  for "every node Pure", in-game module geometry, the handoff PNGs, and which
-  factory type comes next. SFMD import and cross-district opportunity cost
+- Physical engineering (A21.9): the objective profile, in-game module
+  geometry, the handoff PNGs, and which factory type comes next.
+- "Every node Pure" is an advanced game setting, so it is a scenario modifier
+  like R/P/E (Greg, A21.10). It is not implemented, and how it enters the
+  closed `scenario` blocks of the input records is open. SFMD import and cross-district opportunity cost
   are deferred.
 - **Fixed 2026-11-17 (decided by Greg):** `solve_portfolio` with a declared
   `target_scale` (reframe A13) and bill units of 5 or more came back Infeasible from

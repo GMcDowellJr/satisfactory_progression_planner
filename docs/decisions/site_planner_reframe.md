@@ -1679,3 +1679,31 @@ demolition planning, and expansion reservations beyond locked complexes.
    regeneration by `reproduce.py` enough?
 5. Which factory type comes next: fluid modules (refinery, packager, blender)
    or multi-state plans from the timeline?
+
+### A21.10 Correction, 2026-12-01: "every node Pure" is a game setting
+
+Stated by Greg, 2026-12-01: "The all pure nodes is part of the advanced
+settings like the RPE multipliers." So it belongs with the scenario
+modifiers, applied at run time, and not with world data. That corrects A21.6
+("has no world configuration") and A21.9 question 2, which treated it as a
+missing world configuration. Canonical socket purity stays as extracted, the
+same principle that keeps R/P/E out of the reference tables (AGENTS.md
+"Canonical data is not scenario data").
+
+Not yet implemented. No scenario key carries it today, and every `scenario`
+block is closed (every key required, unknown keys refused) in
+`factory-inputs/1`, `run-inputs/1` and `portfolio-inputs/2`.
+
+Measured with the setting emulated in research only:
+`reconcile_dune_production.py --all-pure` replaces the purity of every
+`resource_node` socket the socket reader returns. At the handoff's targets
+the machine schedule is identical to the one under default purities, product
+by product, because no crater supply binds there. So purity does not explain
+the differences from the inherited schedule; the recipe choices at 0.25x do.
+The physical layout changes because Pure sockets are drawn differently
+(centralised 336 F, 1,384 m, transport 182,862; Screws localised 320 F,
+1,128 m, transport 101,650). Part of that spread is the seeded local search,
+not purity alone.
+
+A21.9 question 2 is replaced by: how should the setting enter the scenario?
+The options are in `docs/physical_factory_engineering/reconciliation.md` §5.

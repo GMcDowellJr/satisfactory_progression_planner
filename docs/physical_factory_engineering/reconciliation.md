@@ -120,9 +120,13 @@ R = 0.25, tier 4 and the default world's crater sockets. Result:
   fluid floor is declared as 1 m3, and none of these recipes takes a fluid.
 - **Wire and belt capacity:** the inherited Wire draw (>270/min, flagged in
   the handoff) is now a whole number of Mk.3 lanes in the corridor sizing.
-- **Not imposed:** "every crater node Pure". The default world has copper
-  impure, iron and limestone normal, and coal two normal and one impure.
-  No such world configuration exists (A21.9-2).
+- **"Every crater node Pure"** is an advanced game setting, a scenario
+  modifier like R/P/E (Greg, 2026-12-01; A21.10), not a world configuration.
+  It is not yet a scenario key. Emulated in research
+  (`--all-pure`, `dune_production_reconciliation_all_pure.csv`), the machine
+  schedule is **identical** to the one under default purities, because no
+  crater supply binds at these targets. Purity is therefore not what
+  separates the live schedule from the inherited one.
 
 On this plan the engine gives (`generalization/dune_reconciled_physical.csv`):
 
@@ -131,8 +135,33 @@ On this plan the engine gives (`generalization/dune_reconciled_physical.csv`):
 | per process | 243 | 17 | 352 | 1,288 / 184 | 138,434 | 25,605 | 4,353 |
 | Steel Screws localised | 244 (+1) | 16 | 352 | 1,360 / 184 | 110,325 | 20,321 | 2,387 |
 
+With every node Pure (emulated, `dune_reconciled_all_pure_physical.csv`), the
+schedule and flows are the same and the ingress differs:
+
+| Grouping | Machines | Production F | Corridor m | Transport | Ingress |
+|---|---:|---:|---:|---:|---:|
+| per process | 243 | 336 | 1,384 | 182,862 | 39,017 |
+| Steel Screws localised | 244 (+1) | 320 | 1,128 | 101,650 | 18,945 |
+
+The spread between the two purity cases is partly the seeded local search,
+not purity alone: one seed per case, no restarts compared.
+
 Neither grouping is chosen. Localising trades one whole machine (for the
 production planner to approve) for about half the external flow.
+
+**How the setting could enter the scenario (open for Greg, A21.10):**
+
+1. A key in `Scenario` (for example a node-purity override, null or `pure`),
+   applied where socket purity becomes an extraction rate (`site_card`'s
+   node counts), never in the reference or world tables. The closed scenario
+   blocks need new record versions: `factory-inputs/2`, `run-inputs/2`,
+   `portfolio-inputs/3`. Older versions are refused by name, or migrated
+   explicitly as null.
+2. The same key, but migrated in place: an absent key reads as null in the
+   current versions. Cheaper, but it breaks the "every key required" rule
+   those records follow.
+3. Which sockets it covers (resource nodes only, or wells and geysers too)
+   needs your reading of the setting before either option is built.
 
 ## 6. Generalization (`generalization/summary.csv`)
 

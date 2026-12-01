@@ -17,7 +17,15 @@ express, and compares machines per product:
   declared `target_scale` of 10 (factory_run delivers a declared target
   exactly or refuses it).
 
-    python research/physical_factory_engineering/reconcile_dune_production.py OUT.csv
+    python research/physical_factory_engineering/reconcile_dune_production.py OUT.csv [--all-pure]
+
+--all-pure EMULATES the game's advanced setting that makes every resource
+node Pure (Greg, 2026-12-01: it is a game setting like the R/P/E
+multipliers, i.e. scenario, not world data; reframe A21.10). The repository
+has no such scenario key yet, so this research driver replaces the purity of
+every `resource_node` socket the one socket reader returns. Wells, cores and
+geysers are left as they are, because whether the setting touches them is
+not established here. Research only: nothing in tools/ does this.
 """
 from __future__ import annotations
 
@@ -61,8 +69,21 @@ PRODUCT = {"Desc_IronIngot_C": "Iron Ingot (Iron Alloy)", "Desc_CopperIngot_C": 
            "Desc_ModularFrameHeavy_C": "Heavy Modular Frame"}
 
 
+def _all_pure(load):
+    import dataclasses
+
+    def wrapped(*a, **k):
+        return tuple(dataclasses.replace(s, purity="pure") if s.source_kind == "resource_node" else s
+                     for s in load(*a, **k))
+    return wrapped
+
+
 def main(argv=None) -> int:
-    out = pathlib.Path((argv or sys.argv[1:])[0])
+    args = list(argv or sys.argv[1:])
+    all_pure = "--all-pure" in args
+    out = pathlib.Path([a for a in args if not a.startswith("--")][0])
+    if all_pure:
+        site_card.load_sockets = _all_pure(site_card.load_sockets)
     sockets = site_card.load_sockets(REPO, "default_502094")
     by = {s.socket_id: s for s in sockets}
     ids = [i for i in site_card.sockets_within(sockets, 3800, 2550, 300)
@@ -101,19 +122,22 @@ def main(argv=None) -> int:
     # localised beside their consumers (the handoff's preferred direction).
     pts = [(by[i].east_m, by[i].north_m) for i in ids]
     phys_rows = []
-    scratch = out.parent / "dune_reconciled_runs"
+    tag = "_all_pure" if all_pure else ""
+    scratch = out.parent / f"dune_reconciled_runs{tag}"
     scratch.mkdir(exist_ok=True)
-    decl = declarations("Dune crater, live plan at the handoff targets (SP 100, VF 240, AW 30)", region_around(pts))
-    inputs, _ = run_case(scratch, "dune_reconciled_centralised", "per-process complexes", rec, decl, phys_rows)
+    label = "Dune crater, live plan at the handoff targets (SP 100, VF 240, AW 30)" + (
+        ", every node Pure (emulated setting)" if all_pure else "")
+    decl = declarations(label, region_around(pts))
+    inputs, _ = run_case(scratch, f"dune_reconciled{tag}_centralised", "per-process complexes", rec, decl, phys_rows)
     inp = parse_inputs(inputs)
     screw = "Recipe_Alternate_Screw_2_C"
     consumers = sorted({f.sink.id for f in inp.flows if f.source.kind == "process" and f.source.id == screw
                         and f.sink.kind == "process"})
     loc = grp.localize(inp, grp.per_process(inp), screw, consumers, "steady")
-    run_case(scratch, "dune_reconciled_screws_localised", "Steel Screws localised to " + ", ".join(consumers),
+    run_case(scratch, f"dune_reconciled{tag}_screws_localised", "Steel Screws localised to " + ", ".join(consumers),
              rec, dict(decl, grouping=loc), phys_rows)
     cols = sorted({k for r in phys_rows for k in r}, key=lambda k: (k not in ("case", "concern", "status", "detail"), k))
-    with open(out.parent / "dune_reconciled_physical.csv", "w", encoding="utf-8", newline="") as fh:
+    with open(out.parent / f"dune_reconciled{tag}_physical.csv", "w", encoding="utf-8", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         w.writerows(phys_rows)

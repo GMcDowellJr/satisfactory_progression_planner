@@ -1,0 +1,22 @@
+product,inherited_machines,live_recipes,live_machine_equivalents,live_whole_machines
+Automated Wiring,12,Recipe_SpaceElevatorPart_3_C,12.0,12
+Cable,5,Recipe_Cable_C,5.0,5
+Concrete,17,,,
+Copper Ingot (Copper Alloy),3,Recipe_Alternate_CopperAlloyIngot_C,1.7167,2
+Copper Sheet,9,Recipe_CopperSheet_C,6.6667,7
+Encased Industrial Beam (Encased Industrial Pipe),9,,,
+Heavy Modular Frame,1,,,
+Iron Ingot (Iron Alloy),3,Recipe_Alternate_IngotIron_C,3.6125,4
+Modular Frame (Bolted),25,Recipe_Alternate_BoltedFrame_C,24.0,24
+Motor,6,,,
+Reinforced Iron Plate (Bolted),11,Recipe_Alternate_ReinforcedIronPlate_1_C,10.6667,11
+Rotor (Copper Rotor),12,Recipe_Alternate_CopperRotor_C,8.8889,9
+Screw (Steel Screws),10,Recipe_Alternate_Screw_2_C,7.5641,8
+Smart Plating,50,Recipe_SpaceElevatorPart_1_C,50.0,50
+Stator,15,Recipe_Stator_C,6.0,6
+Steel Beam (Molded),9,Recipe_SteelBeam_C,26.5214,27
+Steel Cast Plate,6,Recipe_IronPlate_C,13.3333,14
+Steel Ingot (Solid Steel),7,Recipe_Alternate_IngotSteel_1_C,6.8803,7
+Steel Pipe (Molded),4,Recipe_SteelPipe_C,1.5,2
+Versatile Framework,48,Recipe_SpaceElevatorPart_2_C,48.0,48
+Wire,9,Recipe_Wire_C,7.0,7
