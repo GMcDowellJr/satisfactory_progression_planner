@@ -1384,3 +1384,298 @@ as built.
   live check is Greg's.
 - `.nojekyll` is not added to the manifests' `root_files`. The integrity scope
   is unchanged.
+
+## Amendment 21 — 2026-12-01. Physical factory engineering
+
+### A21.1 What raised it
+
+On 2026-12-01 Greg asked for the physical factory engineering research of
+2026-11-30 (a Dune Desert terrain-aware factory design session, delivered as
+`satisfactory_physical_engineering_handoff.zip`) to be incorporated into the
+repository. He wanted it as a general, reusable capability, not an archive, a
+standalone tool or a hard-coded reproduction of the Dune case. Until now §6
+and `docs/ARCHITECTURE.md` §1 and §8 recorded physical layout and SFMD import
+as **not adopted**, and the 2026-11-10 factory-design specification was
+archived as a proposal (A15.3). This amendment adopts physical engineering
+within the limits below. It does not bring the 2026-11-10 specification
+forward.
+
+The handoff referred to a second archive, a 50 MB repository snapshot, that
+was not attached. Every file the prototype reads from it is in this
+repository: the build-502094 height, provenance and water-quality rasters and
+`world_resource_nodes.json`. Run against them, the prototype chain reproduces
+the archived results (A21.6), so the snapshot was not needed.
+
+### A21.2 Decided by Greg, 2026-12-01 (holds until proven wrong)
+
+Taken from Greg's request of that date. These are his stated scope and
+principles, not Claude's choices:
+
+- **In scope, as an extension of the factory planner**, not a fourth track.
+  It is reusable by the site-portfolio and run tracks through explicit
+  contracts.
+- **Physical engineering consumes production; it never recalculates it.**
+  One source of game facts, one owner of scenario transforms and rounding, one
+  production solver. If an arrangement needs different recipes, machine
+  counts, clocks or resources, that change goes back through the production
+  planner for a new validated plan. Regrouping must conserve material.
+- **Operating states are alternatives.** Storage filling, storage full,
+  replenishment, Project Assembly and later phases are each balanced on their
+  own. The peak demands of mutually exclusive states are never added together.
+- **Separation of concerns stands.** World extraction stays separate from world
+  analysis, which stays separate from factory-specific planning. Existing
+  import boundaries hold, and cross-package work happens at the orchestration
+  layer. Presentation consumes engineering outputs and owns no engineering
+  calculation.
+- **Three surface families stay distinct:** industrial and district pads (the
+  v9 analysis, unchanged), small production-module footprints, and logistics
+  corridors. These are extensions of the existing build-surface engine, not a
+  competing one. The largest qualifying footprint is not necessarily the most
+  useful.
+- **Three logistics scales stay distinct:** regional connectivity
+  (`corridor_tool`, unchanged), factory-scale reservations, and detailed belt
+  and pipe routing (later). A narrow lane may cross ground that a wide lane or
+  a platform may not. A regional skeleton is not proof that a factory corridor
+  has the width or capacity it needs.
+- **Preferences and priorities are declared inputs.** The tool evaluates
+  alternatives rather than silently choosing a factory style. A tower is not
+  presumed better than a bank, and neither centralised nor localised
+  production is presumed. Hard feasibility is kept separate from objectives.
+  Composite weights, units and normalisation are exposed. The best feasible
+  incumbent is never silently replaced by a worse candidate. No claim of
+  global optimality is made.
+- **Placement and logistics are refined jointly.** Unbuilt complexes and
+  corridors stay movable unless constrained. Built infrastructure stays locked
+  unless the user authorises relocation.
+- **Module capacities are reference cases.** The Mk.1 blueprint capacities
+  (12 smelters, 8 constructors, 3 foundries, 3 assemblers per 4x4 F) are
+  observed, not verified geometry. Three floors is not a universal limit, and
+  neither is the research's eight, which was a search bound.
+- **Dune Desert is a regression fixture, not a hard-coded case.** The default
+  world is a fixture, not an architectural dependency. Historical results are
+  reproduced and kept separately, and a wrong production schedule is not
+  preserved just to reproduce a historical placement.
+- **SFMD is an optional external adapter**, not the primary data model, and
+  comes after the native contracts.
+- **The research is preserved**, negative findings included. It never becomes
+  a dependency of production code.
+
+### A21.3 Claude's reading (implementation choices; Greg may reverse any of it)
+
+None of these is a product decision. Each is recorded so it can be reversed.
+
+- **Placement in the layers.** `tools/physical_factory_tool/` is a new package
+  beside the spatial tools. It imports the standard library, numpy, scipy and
+  `build_surface_tool`, nothing else of the repository. Nothing below the
+  joint imports it (`tests/test_physical_factory_import_boundary.py`).
+  `tools/physical_factory_run.py` is the joint at `tools/` root. Production
+  reaches the engine only as data.
+- **Three versioned records.**
+  - `physical-inputs/1`: what the engine consumes. Every key is required and
+    unknown keys are refused. It holds processes in whole machines at one
+    clock, ingress at canonical sockets, flows with a rate per declared state,
+    carriers and their capacities, the grouping, locked complexes, reserved
+    tiles and a seed.
+  - `physical-declarations/1`: what the joint needs beside a `factory-plan/1`.
+    It holds the grid, region, world extract, flow allocation, lanes per
+    foundation, grouping, locks, policy and library.
+  - `physical-plan/1`: the output. It holds the incumbent with its metrics,
+    complexes, corridors and connections (all stamped with one
+    `candidate_id`), the non-dominated alternatives, the accepted and rejected
+    move log, the balance and grouping checks, and an `unverified` list.
+- **From a plan to flows:** `flow_allocation` is declared. Its only rule is
+  `proportional`: every source of an item supplies every sink of it in
+  proportion, the choice-free reading of an item balance that A6 applies to
+  draws. Raw items come in at their drawn sockets (`site_card.load_sockets`).
+  Declared supply and pumped water are imports with no location. Deliveries
+  are exports, and leftovers go to the sink (A16). Exports, sinks and storage
+  are local accessories and are not routed.
+- **Whole machines** are `ceil(machine_equivalents)` at one clock, the rule of
+  `realization.buses._machines` with a MATCHED clock. A split that needs more
+  whole machines (localising Screws over three consumers) is reported as
+  `machine_delta` and `production_change_required`. It is never absorbed.
+- **Lanes are counted at the highest belt and pipe mark the playthrough owns**,
+  the lane-count rule of `progression.infrastructure.belt_for` (A15.2 B2).
+- **Grouping is declared**, or built by `per_process`, `localize` or `merge`,
+  which return the same declared form. The flow split rule is declared:
+  `proportional` or `local_first`. `local_first` keeps the most material
+  possible inside each complex, the sum over complexes of min(supply,
+  demand).
+- **Policy constants are the prototype's**, moved from code into
+  `planning_data/analysis/policies/physical_factory_v1.json`. This covers the
+  strict production surface (native landscape, dry, 16 m from every socket,
+  at most 8 m relief, platform at ceil(max + 0.5 m)), the placement weights,
+  the corridor weights, width allowances of 100, 12 and 8 m, and 3 lanes per
+  foundation. The declared objective profile `prototype_composite_v1` is the
+  prototype's own selection rule: internal + 2 x ingress + floor index + 300
+  x corridor tiles. It is a profile, not a recommendation, and every term is
+  also reported separately.
+- **Floor pitch 12 m and ground-level external ports** are carried as declared
+  assumptions, flagged unverified.
+- **The module library is planning vocabulary**
+  (`planning_data/planning/model/construction/construction_modules.csv`), not
+  game reference data. A building with no row (refinery, blender, ...) is
+  refused by name. The Manufacturer's 5x6 F direct footprint is the
+  prototype's assumption and is marked so.
+- **Module-scale terrain** is `build_surface_tool/module_footprints.py`, which
+  reads through `io.load_world_raster`. It uses the tile model of the
+  prototype, the (f+1)^2 vertices of each foundation, and keeps every
+  qualifying placement, not the largest one. A grid rotated off the world
+  axes is refused until a rotated sampler exists.
+- **Blueprint availability** is
+  `progression.availability.building_recipe_owned`: a building recipe is
+  owned when a schematic the state owns grants it (`Recipe_BlueprintDesigner_C`
+  via `Schematic_4-5_C`, tier 4).
+- **Research preservation.** `research/physical_factory_engineering/` holds
+  the handoff byte for byte, minus its 18 MB of PNG renderings (which the
+  scripts now regenerate) and the snapshot ZIP. The archive manifest still
+  lists both.
+
+### A21.4 Built: production, construction, terrain, grouping, placement
+
+- `contracts.py` and `conservation.py`: `physical-inputs/1` with refusals.
+  Material balance is checked per state, with each process running at one
+  utilisation of its declared rates. An output nobody takes is a violation,
+  not a surplus.
+- `grouping.py`: declared groupings, the constructors, the conserving split
+  of every flow, and grouping metrics (complexes, modules, module utilisation,
+  internal, external and ingress flow, machine delta).
+- `modules.py`: the library, allocations, module stacks, and every
+  arrangement within the policy's base shapes and height bound. Unequal
+  column heights and mixed-recipe complexes are allowed. Direct placements
+  stay separate.
+- `floors.py`: module-to-slot assignment and the intra-complex movement index
+  (horizontal, vertical, ground-port). It is exact up to a declared
+  enumeration limit and a deterministic swap search above it, marked
+  heuristic.
+- `build_surface_tool/module_footprints.py`: the region tile model,
+  exclusions (provenance, water, no data, socket disks), passability and
+  soft-ground fractions for logistics, footprint candidates with relief,
+  platform top, and mean, max and border support, plus a heuristic morphology
+  diagnostic (grade, TPI, ridge and valley). Morphology is not a placement
+  input, and nothing in the engine reads it. The research only mapped it, so
+  any engineering value beyond relief and support is still unshown.
+- `placement.py`: seeded, flow-aware placement over every arrangement's
+  candidates, with a one-foundation gap, locked complexes fixed, and
+  failures reported as search failures.
+- `world.py`: the engine context from the world manifest (no archive at run
+  time), canonical sockets, library and policy.
+
+### A21.5 Built: logistics and joint refinement
+
+- `logistics.py`: corridor reservations, generalised from the prototype's
+  final network. It routes largest first over passable tiles outside the
+  complexes. Lanes per state are `ceil(rate / capacity)`, and each edge is as
+  wide as its largest single-state load. Edges are capped at the policy's
+  maximum width, so a connection that cannot find room is reported unserved.
+  Terrain is priced by width, reuse and reserved tiles are discounted, and
+  elevation change costs. Metrics cover transport and ingress (envelope and
+  per state), length, primary and wide length, max lanes, tiles, capacity
+  utilisation, shared edges and junction tiles.
+- `refine.py`: the incumbent, best-few moves per complex with the whole
+  network re-routed, acceptance only of feasible strict improvements, a
+  rejected-move log, and the Pareto set over declared metrics.
+- `plan.py` and `render.py`: the pipeline, `physical-plan/1`, and a plan-view
+  SVG that only consumes the record.
+- `tools/physical_factory_run.py`: `factory-plan/1` + `physical-declarations/1`
+  -> `physical-inputs/1` -> `physical-plan/1` (+ SVG), with a
+  construction-requirements report.
+
+### A21.6 Measured; and not done, said so
+
+Measured 2026-12-01 in a cloud container on branch `claude/gallant-carson-84j51v`:
+
+- **The prototype reproduces from repository data.** The corridor summary and
+  the 19,900-row inventory are byte-identical. Every other CSV is within
+  2.4e-16 relative, and all placements are identical. The export defect is
+  confirmed: `dune_revised_{towers,lanes,connections}.csv` are the
+  `warm_reserved` relocation, not the selected baseline. The incumbent was
+  re-exported with `candidate_id` (`research/physical_factory_engineering/incumbent/`).
+- **The engine reproduces the prototype on its inputs.** `module_footprints`
+  gives the 16 rectangle-candidate counts. On the incumbent layout the router
+  gives 181,427.185 item-m/min internal and 28,894.548 ingress, 1,672 m,
+  688 m primary, 216 m wide, 5 lanes, 234 tiles, 0 unserved
+  (`tests/test_physical_factory_dune.py`).
+- **Joint refinement improves the prototype incumbent** under its own
+  objective, 436,166 to 386,256. Transport falls from 181,427 to 134,851, and
+  corridor tiles from 234 to 207. In exchange ingress rises from 28,894 to
+  31,781 and production from 430 to 446 F. Seeded placement from scratch did
+  worse than the prototype's incumbent (527,852): negative evidence for the
+  from-scratch heuristic, recorded as such.
+- **Production reconciliation.** Solved by the live planner at the handoff's
+  targets (SP 100, VF 240, AW 30/min) with its eleven alternates, R = 0.25,
+  tier 4 and default purities. SP 50, VF 48, AW 12, Reinforced Iron Plate 11
+  and Cable 5 match the inherited schedule, and Modular Frame is 24 against
+  25. The LP prefers base Steel Beam and Iron Plate to Molded Beam and Steel
+  Cast Plate at 0.25x, and needs fewer Stators (6 vs 15), Rotors (9 vs 12) and
+  Screws (8 vs 10). Concrete, Encased Industrial Beam, Motor and Heavy Modular
+  Frame belong to builds outside this goal. In total that is 243 machines.
+  The handoff's "every crater node Pure" has no world configuration and was
+  not imposed.
+- **Localising Steel Screws** in that plan halves external flow (4,353 to
+  2,387 items/min) and cuts transport by 20% (138,434 to 110,325). It costs
+  one whole machine, so it is flagged for the production planner.
+- **Generalization** (`research/physical_factory_engineering/generalization/`):
+  Grass Fields starter, Northern Forest cliff starter, Dune live, Rocky
+  Desert and a Rocky expansion with two complexes locked are all feasible
+  with 0 unserved, and the locked complexes stayed put. Grass Fields oil is
+  refused by name, because the library has no refinery module.
+- Container suite after this amendment: 1720 passed, 1 skipped (1643 passed, 1
+  skipped at `e1af286` before it). The build-surface tool's own tests (outside
+  the default run; they need pandas) still pass: 23 passed, run in a separate
+  venv.
+
+Not done:
+
+- **Fluid, power, aluminium and recycling factories.** No module type exists
+  for refineries, blenders, packagers, generators or converters, so they are
+  refused rather than given an invented footprint. Pipe flows are modelled as
+  lanes, with no headlift.
+- **Verified module geometry**: ports, floor pitch, stacking clearances and
+  collision. A 2.5D heightfield cannot prove a placement is collision-free.
+  The foundation-grid origin is declared, not calibrated in game.
+- **Rotated grids**, and corridors as anything more than reservations.
+  Detailed belt, lift and pipe routing is a later capability.
+- **Multiple operating states from the planner.** `factory-plan/1` is one
+  steady state. The engine handles several states (sizing by the largest
+  single-state load, metrics per state), but nothing yet writes `progression.timeline`'s
+  FILLING and FULL segments as states.
+- **Visualization** in the browser or the world viewer. Only the SVG
+  renderer exists.
+
+### A21.7 SFMD
+
+Not implemented. `physical-inputs/1` (`source.kind = external`) is the seam
+an SFMD adapter would write to, next to the native path. It keeps the
+process, item and flow identities an external graph carries. The 2026-11-10
+caution stands: inspect a real export before mapping any field, and never
+substitute a recipe silently.
+
+### A21.8 Progressive construction
+
+The data model leaves room for it, and the interfaces are in place:
+
+- locked complexes are never moved;
+- reserved tiles bias corridors;
+- the construction report says whether each module type can be built in the
+  plan's playthrough (at tier 3 the Mk.1 Blueprint Designer is not owned;
+  at tier 4 it is);
+- `machine_delta` marks arrangements that need a new production plan.
+
+Not built: build order, temporary-to-permanent transitions, retrofit and
+demolition planning, and expansion reservations beyond locked complexes.
+
+### A21.9 Open for Greg
+
+1. The objective profile. `prototype_composite_v1` is the prototype's rule,
+   with corridor tiles at 300 item-m/min each. Keep it, re-weight it, or
+   compare on the Pareto set alone?
+2. "Every crater node Pure": should a world configuration for that run be
+   added (`world/configurations/<id>/`), or should the default purities stand
+   for the Dune fixture?
+3. Floor pitch, ports and the grid origin: can they be measured in game, so
+   the module library's geometry can move from `unverified`?
+4. Should the 22 handoff PNGs (18 MB) be committed under `research/`, or is
+   regeneration by `reproduce.py` enough?
+5. Which factory type comes next: fluid modules (refinery, packager, blender)
+   or multi-state plans from the timeline?

@@ -40,6 +40,9 @@ not the architecture. Don't write anything that only works for that map.
                             phase_run, district_run, site_card (CLI)
       build_surface_tool/, corridor_tool/, multisurface_tool/,
       satisfactory_route_tool/, world_viewer/   world-analysis tools (spatial)
+      physical_factory_tool/  physical factory engineering (reframe A21): modules,
+                            grouping, placement, corridors, joint refinement; imports
+                            build_surface_tool only; joint: physical_factory_run.py
     scripts/                orchestration wrappers for the spatial tools
     tests/                  cross-package tests + conftest that wires sys.path
     docs/ARCHITECTURE.md    the current specification (corrected in place)
