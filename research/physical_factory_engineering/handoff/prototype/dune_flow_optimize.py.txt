@@ -1,0 +1,91 @@
+from pathlib import Path
+exec(Path('/mnt/data/dune_assign.py').read_text().split('best=None;results=[];start=time.time()')[0])
+import itertools
+from scipy.spatial.distance import cdist
+p0=pd.read_csv(OUT/'dune_tower_placement.csv'); N=len(p0); names=p0.bank.tolist(); groups=p0['product'].tolist(); types=p0.type.tolist(); mach=p0.machines.to_numpy(); rng=np.random.default_rng(810)
+# peak envelope: repeated edges consolidated; two Stator-to-AW entries are alternatives, not additive.
+f=pd.read_csv(OUT/'steel_overhead_belts.csv'); f['source']=f.source.replace({'StatorM':'Stators','StatorSA':'Stators'});f['destination']=f.destination.replace({'StatorM':'Stators','StatorSA':'Stators','StatorSA depot':'Stators depot'}); f=f[~((f.source=='Stators')&(f.destination=='AW')&(f.belt==43))]; flows=f.groupby(['source','destination']).items_per_min.sum().to_dict()
+E=[]
+for (a,b),q in flows.items():
+ aa=[i for i in range(N) if types[i]!='D' and groups[i]==a];bb=[i for i in range(N) if (names[i]==b if b.endswith('depot') else types[i]!='D' and groups[i]==b)]
+ for i in aa:
+  for j in bb:E.append((i,j,q*mach[i]/sum(mach[aa])*(mach[j]/sum(mach[bb]) if sum(mach[bb]) else 1), 'internal'))
+# Use actual node positions nearest to identified crater coordinates; equal shares on two iron nodes, two eastern coal nodes.
+raw=[('OreIron',3749,2599,'Iron',220.784*2/15/2),('OreIron',3777,2542,'Iron',220.784*2/15/2),('OreCopper',3817,2683,'Iron',220.784/15),('OreIron',3749,2599,'Copper',221.667*.2/2),('OreIron',3777,2542,'Copper',221.667*.2/2),('OreCopper',3817,2683,'Copper',221.667*.2),('Coal',3995,2554,'Steel',131.374/2),('Coal',4004,2629,'Steel',131.374/2),('Stone',3860,2544,'Concrete',254.117)]
+A=[]
+for r,x,y,g,q in raw:
+ nd=min([v for v in nodes if v['r']==r],key=lambda v:(v['x']-x)**2+(v['y']-y)**2); A.append((groups.index(g),np.array([nd['x'],nd['y']]),q,r,nd['id']))
+W=np.zeros((N,N));
+for i,j,q,_ in E:W[i,j]+=q;W[j,i]+=q
+# optimize peak belt-equivalent distance with adjacency floor and resource-ingress preference. No routes.
+weights=W/270+((W>0)*.6); anc=[[] for i in range(N)]
+for i,xy,q,r,id in A:anc[i].append((xy,(q/270+.25)*8))
+cs=[]; base=[]
+for i,r in p0.iterrows():
+ c=candidates(int(r.east_F),int(r.north_F)); c=c[c[:,5]<=8.00001];cs.append(c);base.append(np.array([(r.east_m-X0)/8,(r.north_m-Y0)/8,r.east_F,r.north_F,r.platform_top_m,r.relief_m,r.mean_support_m,r.max_support_m]))
+base=np.array(base); origin=np.array([X0,Y0]); center=lambda c:(c[:,:2]+c[:,2:4]/2)*8+origin
+# footprint-edge gap proxy for adjacency; center distance for reporting; optimize center distances to avoid overly long buildings' false proximity.
+def terrain(c):return 5*c[:,6]+3*np.maximum(c[:,5]-4,0)+12*np.maximum(c[:,5]-6,0)
+def costs(i,c,p):
+ xy=center(c); s=terrain(c); pp=center(p); js=np.where(weights[i]>0)[0];js=js[np.isfinite(pp[js,0])];
+ if len(js):d=np.abs(xy[:,None]-pp[js]).sum(2);s+=(d@weights[i,js]+(np.maximum(d-100,0)**2/100)@((W[i,js]>0)*.35+W[i,js]/810))/8
+ for a,w in anc[i]:s+=np.abs(xy-a).sum(1)*w/8
+ return s
+def obj(p):
+ xy=center(p); return float(terrain(p).sum()+(np.sum(cdist(xy,xy,'cityblock')*weights)+np.sum(np.maximum(cdist(xy,xy,'cityblock')-100,0)**2/100*((W>0)*.35+W/810)))/16+sum(np.abs(xy[i]-a).sum()*w/8 for i,ls in enumerate(anc) for a,w in ls))
+def mask(c,p,i):return feasible(c,[(None,v) for j,v in enumerate(p) if j!=i and np.isfinite(v[0])])
+def metrics(p):
+ xy=center(p); return sum(q*np.abs(xy[i]-xy[j]).sum() for i,j,q,_ in E),sum(q*np.abs(xy[i]-a).sum() for i,a,q,_,_ in A)
+best=base.copy(); bv=obj(best); print('baseline',bv,metrics(base),flush=True)
+# random restarts with resource-facing seeds plus local coordinate improvement
+for trial in range(30):
+ if trial==0:p=base.copy()
+ elif trial%3==0:p=best.copy()
+ else:
+  p=np.full_like(base,np.nan); order=sorted(range(N),key=lambda i:(types[i]=='D',-(base[i,2]*base[i,3])*(1+rng.uniform(-.4,.4))-(20 if anc[i] and trial%2 else 0)))
+  for i in order:
+   c=cs[i];c=c[mask(c,p,i)];
+   if not len(c):break
+   s=costs(i,c,p);p[i]=c[np.argmin(s+rng.exponential(15,len(c))) ]
+  if not np.isfinite(p).all():continue
+ for sweep in range(8):
+  for i in rng.permutation(N):
+   c=cs[i];c=c[mask(c,p,i)];s=costs(i,c,p);p[i]=c[np.argmin(s+rng.exponential(5 if sweep<3 else 0,len(c))) ]
+  # exchange equal-sized sites to escape local minima
+  for i,j in rng.permutation(list(itertools.combinations(range(N),2)))[:180]:
+   if sorted(p[i,2:4])!=sorted(p[j,2:4]):continue
+   q=p.copy();q[[i,j]]=q[[j,i]]
+   if obj(q)<obj(p):p=q
+ v=obj(p)
+ if v<bv:bv=v;best=p.copy();print('improved',trial,bv,metrics(best),flush=True)
+# exact output metrics for all footprints
+p=best; df=p0.copy()
+for i,c in enumerate(p):
+ x,y,w,h,top,rel,sup,mx=c;ar=z[int(y)*8:int(y+h)*8+1,int(x)*8:int(x+w)*8+1];df.loc[i,['east_m','north_m','east_F','north_F','platform_top_m','relief_m','mean_support_m','max_support_m']]=[X0+x*8,Y0+y*8,w,h,top,round(ar.max()-ar.min(),2),round(top-ar.mean(),2),round(top-ar.min(),2)]
+df.to_csv(OUT/'dune_flow_placement.csv',index=False)
+xy0=center(base);xy=center(p);rows=[]
+for i,j,q,_ in E:rows.append([names[i],names[j],q,'internal',np.abs(xy0[i]-xy0[j]).sum(),np.abs(xy[i]-xy[j]).sum()])
+for i,a,q,r,id in A:rows.append([f'{r} ({a[0]:.0f}, {a[1]:.0f})',names[i],q,'ingress',np.abs(xy0[i]-a).sum(),np.abs(xy[i]-a).sum()])
+ff=pd.DataFrame(rows,columns=['source','destination','peak_items_min','kind','old_center_distance_m','new_center_distance_m']);ff.to_csv(OUT/'dune_flow_links.csv',index=False)
+print('final',bv,metrics(p),'bounds',((p[:,:2]+p[:,2:4]).max(0)-p[:,:2].min(0))*8,'relief',p[:,5].max(), 'support',np.average(df.mean_support_m,weights=df.foundations),flush=True)
+print(df[['bank','east_m','north_m','platform_top_m','relief_m']].to_string(index=False)); print(ff.to_string(index=False))
+# side-by-side actual terrain with conceptual material links (separate map from clean placement)
+from matplotlib.collections import LineCollection
+from matplotlib.patches import FancyArrowPatch
+colors={'F':'#f1b54b','C':'#75c7b9','A':'#87b1ef','M':'#cb92e1','D':'#e5e5e5'}
+for show in [False,True]:
+ fig,axs=plt.subplots(1,2,figsize=(15,10),layout='constrained')
+ for ax,pp,title in zip(axs,[base,p],['Previous tower placement','Flow-weighted placement']):
+  xx=center(pp);ax.imshow(z,extent=[X0,X1,Y0,Y1],origin='lower',cmap='terrain',vmin=20,vmax=75,alpha=.52);ax.contour(np.arange(X0,X1+1),np.arange(Y0,Y1+1),z,levels=np.arange(20,150,5),colors='#675940',linewidths=.35,alpha=.5)
+  if show:
+   for i,j,q,_ in sorted(E,key=lambda e:e[2]):
+    if q<20:continue
+    ax.add_patch(FancyArrowPatch(xx[i],xx[j],arrowstyle='-|>',mutation_scale=8+q**.3,linewidth=.5+q/180,color='#9e391c' if groups[i]=='Screws' else '#324d72',alpha=.55,zorder=2,shrinkA=10,shrinkB=10))
+   for i,a,q,r,id in A:ax.add_patch(FancyArrowPatch(a,xx[i],arrowstyle='-|>',mutation_scale=10,linewidth=.8+q/100,color='#196a4e',alpha=.7,zorder=2,shrinkB=10))
+  for i,c in enumerate(pp):
+   x,y,w,h,top,rel,*_=c;x=X0+x*8;y=Y0+y*8;w*=8;h*=8;ax.add_patch(Rectangle((x,y),w,h,facecolor=colors[types[i]],edgecolor='#a43b31' if rel>6 else '#243345',lw=1,alpha=.95,zorder=3));ax.text(x+w/2,y+h/2,names[i].replace(' depot',' D')+('' if types[i]=='D' else f'\n{mach[i]} · {top:.0f}m'),ha='center',va='center',fontsize=5.5 if types[i]=='D' else 7,zorder=4)
+  for n in nodes:
+   if n['r'] not in ['OreIron','OreCopper','Stone','Coal']:continue
+   ax.scatter(n['x'],n['y'],s=32,c={'OreIron':'#e85a38','OreCopper':'#da922f','Stone':'#dddcd3','Coal':'#222222'}[n['r']],edgecolors='white',zorder=5);ax.annotate(n['r'].replace('Ore',''),(n['x'],n['y']),xytext=(3,3),textcoords='offset points',fontsize=7,zorder=5)
+  ax.set(xlim=(3504,4248),ylim=(2000,2800),aspect='equal',xlabel='East (m)',ylabel='North (m)',title=title)
+ fig.suptitle('Dune Desert | '+('Material dependencies (arrows are NOT conveyor routes)' if show else 'Terrain-constrained blueprint complexes'),fontsize=15);fig.savefig(OUT/('dune_flow_dependencies.png' if show else 'dune_flow_comparison.png'),dpi=180);plt.close(fig)

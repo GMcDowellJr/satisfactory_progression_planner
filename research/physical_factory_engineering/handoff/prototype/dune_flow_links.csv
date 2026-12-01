@@ -1,0 +1,54 @@
+source,destination,peak_items_min,kind,old_center_distance_m,new_center_distance_m
+Beams 1,Beams depot,90.0,internal,196.0,76.0
+Beams 1,Screws 1,40.651,internal,168.0,184.0
+Beams 1,VF 1,202.5,internal,80.0,128.0
+Beams 1,VF 2,157.5,internal,120.0,168.0
+Cable 1,AW 1,150.0,internal,40.0,56.0
+Concrete 1,Beams 1,178.067,internal,192.0,80.0
+Concrete 1,EIB 1,32.813,internal,88.0,96.0
+Concrete 1,HMF,5.625,internal,140.0,236.0
+Concrete 1,Pipes 1,37.613,internal,40.0,112.0
+Copper 1,Sheets 1,86.66699999999999,internal,136.0,136.0
+Copper 1,Wire 1,135.0,internal,168.0,88.0
+EIB 1,EIB depot,30.0,internal,100.0,36.0
+EIB 1,HMF,2.8125,internal,52.0,172.0
+Frames 1,Frames depot,30.0,internal,100.0,108.0
+Frames 1,HMF,1.875,internal,92.0,164.0
+Frames 1,VF 1,67.5,internal,72.0,120.0
+Frames 1,VF 2,52.5,internal,48.0,80.0
+HMF,HMF depot,2.8125,internal,96.0,48.0
+Iron 1,Plates 1,89.41000000000001,internal,264.0,144.0
+Iron 1,Steel 1,131.374,internal,192.0,56.0
+Motors 1,Motors depot,30.0,internal,36.0,52.0
+Pipes 1,EIB 1,65.625,internal,48.0,48.0
+Pipes 1,HMF,8.438,internal,100.0,132.0
+Pipes 1,Pipes depot,40.0,internal,76.0,84.0
+Pipes 1,Stators 1,74.0,internal,208.0,264.0
+Plates 1,RIP 1,268.229,internal,208.0,304.0
+RIP 1,Frames 1,60.937999999999995,internal,120.0,56.0
+RIP 1,SP 1,54.0,internal,168.0,88.0
+RIP 1,SP 2,46.0,internal,288.0,176.0
+Rotors 1,Motors 1,30.0,internal,272.0,144.0
+Rotors 1,SP 1,54.0,internal,56.0,184.0
+Rotors 1,SP 2,46.0,internal,176.0,176.0
+Screws 1,Frames 1,853.125,internal,96.0,80.0
+Screws 1,RIP 1,697.3959999999998,internal,56.0,88.0
+Screws 1,Rotors 1,563.333,internal,168.0,88.0
+Sheets 1,Rotors 1,86.667,internal,96.0,56.0
+Stators 1,AW 1,30.0,internal,88.0,128.0
+Stators 1,Motors 1,30.0,internal,104.0,104.0
+Stators 1,Stators depot,24.0,internal,52.0,60.0
+Steel 1,Beams 1,267.101,internal,280.0,152.0
+Steel 1,Pipes 1,37.613,internal,128.0,104.0
+Steel 1,Plates 1,89.41,internal,120.0,120.0
+Wire 1,Cable 1,150.0,internal,136.0,72.0
+Wire 1,Stators 1,148.0,internal,104.0,48.0
+"OreIron (3749, 2599)",Iron 1,14.718933333333332,ingress,139.77765599999975,202.28390600000012
+"OreIron (3777, 2542)",Iron 1,14.718933333333332,ingress,111.63703099999975,216.36296900000025
+"OreCopper (3817, 2683)",Iron 1,14.718933333333332,ingress,291.5625,218.23624999999993
+"OreIron (3749, 2599)",Copper 1,22.166700000000002,ingress,258.2839060000001,122.28390600000012
+"OreIron (3777, 2542)",Copper 1,22.166700000000002,ingress,175.63703099999975,55.63703099999975
+"OreCopper (3817, 2683)",Copper 1,44.333400000000005,ingress,355.5625,235.5625
+"Coal (3995, 2554)",Steel 1,65.687,ingress,196.9879689999998,36.987968999999794
+"Coal (4004, 2629)",Steel 1,65.687,ingress,281.0753120000004,121.0753120000004
+"Stone (3860, 2544)",Concrete 1,254.117,ingress,139.17750000000024,68.11749999999984

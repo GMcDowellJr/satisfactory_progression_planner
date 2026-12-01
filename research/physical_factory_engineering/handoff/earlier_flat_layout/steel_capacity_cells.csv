@@ -1,0 +1,30 @@
+cell,xmin,ymin,xmax,ymax,input_direction
+Iron,23,8,28,12,north
+Copper,64,42,68,47,west
+Steel,5,16,16,20,north
+Concrete,7,41,18,49,north
+Plates,26,18,31,24,north
+Beams,7,27,18,33,south
+Pipes,17,56,22,61,north
+Screws,47,27,52,35,north
+Sheets,59,30,67,35,east
+Wire,68,54,73,62,north
+Cable,68,69,73,74,east
+RIP,30,30,40,36,east
+Frames,31,43,44,55,north
+Rotors,53,43,59,53,north
+Motors,44,63,50,69,east
+EIB,6,69,12,78,north
+SP,22,70,35,91,north
+VF,49,5,69,18,south
+AW,44,76,50,86,north
+HMF,7,55,12,61,east
+StatorM,56,64,62,70,north
+StatorSA,58,82,71,88,north
+Beams depot,11,23,13,26,north
+Pipes depot,14,57,16,60,north
+Frames depot,28,47,30,50,north
+StatorSA depot,63,78,65,81,north
+Motors depot,41,64,43,67,north
+EIB depot,3,72,5,75,north
+HMF depot,4,56,6,59,north

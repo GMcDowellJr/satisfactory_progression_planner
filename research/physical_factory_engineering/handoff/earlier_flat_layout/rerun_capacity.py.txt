@@ -1,0 +1,87 @@
+import json,numpy as np,math,random,collections,os
+import route_layout as rr
+from layout_opt import ports
+from numba import njit
+import heapq
+@njit
+def search(block,h,v,res,start,goal):
+ H,W=block.shape; sx,sy=start;gx,gy=goal
+ dist=np.full((H,W,3),1e9); prev=np.full((H,W,3,3),-1,np.int32);dist[sy,sx,2]=0
+ heap=[(float(abs(sx-gx)+abs(sy-gy)),0.,sx,sy,2)]
+ while heap:
+  _,g,x,y,old=heapq.heappop(heap)
+  if g>dist[y,x,old]+1e-8:continue
+  if x==gx and y==gy:
+   path=[(x,y)]
+   while prev[y,x,old,0]>=0:
+    xx,yy,dd=prev[y,x,old];x=int(xx);y=int(yy);old=int(dd);path.append((x,y))
+   return path[::-1]
+  for k in range(4):
+   xx=x+(1 if k==0 else -1 if k==1 else 0);yy=y+(1 if k==2 else -1 if k==3 else 0);dd=0 if k<2 else 1
+   if xx<0 or xx>=W or yy<0 or yy>=H or block[yy,xx]:continue
+   same=h[yy,xx] if dd==0 else v[yy,xx];cross=v[yy,xx] if dd==0 else h[yy,xx]
+   if same+cross>=3 or (res[yy,xx] and (xx!=gx or yy!=gy)):continue
+   if old!=2 and old!=dd and h[y,x]+v[y,x]>=2:continue
+   ng=g+1+2*(old!=2 and old!=dd)+2*same+35*cross
+   if ng<dist[yy,xx,dd]:
+    dist[yy,xx,dd]=ng;prev[yy,xx,dd]=np.array([x,y,old],np.int32);heapq.heappush(heap,(ng+abs(xx-gx)+abs(yy-gy),ng,xx,yy,dd))
+ return [(sx,sy)]
+def run(c,scale,seed):
+ names=[n for n in c['names'] if n!='Storage']; ix=[c['names'].index(n) for n in names];p=np.array(c['p'])[ix].copy();d=np.array(c['d'])[ix];p[:,:2]*=scale;rect,_,_=ports(p,d);p[:,:2]+=5-np.floor(rect[:,:2].min(axis=0));rect,_,_=ports(p,d);rect=np.array([[math.floor(a),math.floor(b),math.floor(a)+round(z-a),math.floor(b)+round(t-b)] for a,b,z,t in rect]);W,H=rect[:,2:].max(axis=0)+6;block=np.zeros((H,W),np.bool_);res=block.copy()
+ for a,b,z,t in rect:block[b:t,a:z]=1
+ def slots(i,s):
+  a,b,z,t=rect[i];return [[(x,b-1) for x in range(a,z)],[(z,y) for y in range(b,t)],[(x,t) for x in range(a,z)],[(a-1,y) for y in range(b,t)]][s]
+ flows=[(a,b,v) for a,b,v in c['flows'] if b!='Storage'];
+ for n in ['Beams','Pipes','Frames','Stators','Motors','EIB','HMF']:
+  if n not in names and n=='Stators' and 'StatorSA' in names:n='StatorSA'
+  if n not in names:continue
+  i=names.index(n);out=(int(p[i,2])+2)%4;a,b,z,t=rect[i];opts=[]
+  for side in [out,(out+1)%4,(out-1)%4]:
+   for x,y in slots(i,side):
+    for dx,dy in [(0,0),(-1,0),(0,-2)]:
+     X=x+dx;Y=y+dy
+     if X<1 or Y<1 or X+2>=W or Y+3>=H or block[Y:Y+3,X:X+2].any():continue
+     # leave one tile between bay and parent for routing
+     if not (X+2<a or X>z or Y+3<b or Y>t):continue
+     opts.append((abs(x-(a+z)/2)+abs(y-(b+t)/2)+3*(side!=out),X,Y))
+  # search nearby free space if side slots too close
+  if not opts:
+   for X in range(max(1,a-5),min(W-3,z+5)):
+    for Y in range(max(1,b-5),min(H-4,t+5)):
+     if not block[Y:Y+3,X:X+2].any() and (X+2<a or X>z or Y+3<b or Y>t):opts.append((abs(X+1-(a+z)/2)+abs(Y+1.5-(b+t)/2),X,Y))
+  if not opts:return None
+  _,X,Y=min(opts);block[Y:Y+3,X:X+2]=1;names.append(n+' depot');rect=np.vstack([rect,[X,Y,X+2,Y+3]]);p=np.vstack([p,[X+1,Y+1.5,0]]);flows.append((n,n+' depot',dict(Beams=90,Pipes=40,Frames=30,Stators=24,StatorSA=24,Motors=30,EIB=30,HMF=2.8125)[n]))
+ import itertools
+ i=names.index('Screws');dest=['RIP','Frames','Rotors'];sides=[s for s in range(4) if s!=int(p[i,2])];perm=min(itertools.permutations(sides),key=lambda ss:sum(min(abs(x-p[names.index(n),0])+abs(y-p[names.index(n),1]) for x,y in slots(i,s)) for n,s in zip(dest,ss)));sscrew=dict(zip(dest,perm));groups=collections.defaultdict(list);belts=[]
+ for a,b,v0 in flows:
+  k={'RIP':3,'Frames':4,'Rotors':3}[b] if a=='Screws' else math.ceil(v0/270)
+  for j in range(k):
+   q=len(belts);belts.append((a,b,v0/k));ia=names.index(a);ib=names.index(b);groups[ia,sscrew[b] if a=='Screws' else (int(p[ia,2])+2)%4].append((q,1,ib));side=int(p[ib,2]);
+   if b.endswith(' depot'):side=min(range(4),key=lambda s:min(abs(x-p[ia,0])+abs(y-p[ia,1]) for x,y in slots(ib,s)))
+   groups[ib,side].append((q,0,ia))
+ pp={};used=set()
+ for (i,s),items in sorted(groups.items(),key=lambda kv:-len(kv[1])):
+  axis=0 if s%2==0 else 1;items.sort(key=lambda a:p[a[2],axis]);ss=[q for q in slots(i,s) if not block[q[1],q[0]] and q not in used]
+  if len(ss)<len(items):return None
+  choices=np.linspace(0,len(ss)-1,len(items)).round().astype(int) if len(items)>1 else [min(range(len(ss)),key=lambda j:abs(ss[j][axis]-p[items[0][2],axis]))]
+  for (k,o,j),slot in zip(items,choices):pt=ss[slot];pp[k,o]=pt;used.add(pt);res[pt[1],pt[0]]=1
+ h=np.zeros(block.shape,np.int16);v=h.copy();paths={};rng=random.Random(seed);order=list(range(len(belts)));rng.shuffle(order);order.sort(key=lambda k:-(belts[k][0]=='Screws')*4+rng.random())
+ for k in order:
+  path=search(block,h,v,res,pp[k,1],pp[k,0]);paths[k]=path;Hs=set();Vs=set()
+  for a,b in zip(path,path[1:]):(Hs if a[0]!=b[0] else Vs).update([a,b])
+  for x,y in Hs:h[y,x]+=1
+  for x,y in Vs:v[y,x]+=1
+ sets=collections.defaultdict(lambda:[set(),set()]);
+ for k,path in paths.items():
+  for a,b in zip(path,path[1:]):
+   j=int(a[0]==b[0]);sets[a][j].add(k);sets[b][j].add(k)
+ cross=[pt for pt,(a,b) in sets.items() if any(x!=y for x in a for y in b)];load=max((len(a|b) for a,b in sets.values()),default=0);over=sum(len(a|b)>3 for a,b in sets.values());length=sum(len(x)-1 for x in paths.values());fail=sum(len(q)<2 for q in paths.values());return dict(mode=c['mode'],scale=scale,seed=seed,names=names,rect=rect.tolist(),p=p.tolist(),belts=belts,paths=paths,crossings=cross,fail=fail,over=over,peak=load,length=length,shape=[int(W),int(H)],score=fail*100000+over*100000+len(cross)*100+length+W*H*.12,ports=[list(q) for q in used])
+if __name__=='__main__':
+ cs=json.load(open('/mnt/data/routed_alternatives.json'))+ [json.load(open('/mnt/data/steel_factory_route_study.json'))];best=None;allr=[]
+ for c in cs:
+  for sp in [1.25,1.5,1.75]:
+   r=run(c,sp,0)
+   if r:
+    a={k:r[k] for k in ['mode','scale','fail','over','peak','length','shape','score']}|{'cross':len(r['crossings'])};allr.append(a)
+    if best is None or r['score']<best['score']:best=r;json.dump(best,open('/mnt/data/steel_capacity_routes.json','w'),default=lambda x:x.item());print('best',a,flush=True)
+ json.dump(allr,open('/mnt/data/steel_capacity_comparison.json','w'),default=lambda x:x.item());print('done',len(allr),flush=True)

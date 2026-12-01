@@ -1,0 +1,44 @@
+candidate_id,source,destination,items_min,raw,access,corridor_m
+baseline,Steel 1,Beams 1,267.101,False,True,88
+baseline,"Stone (3860, 2544)",Concrete 1,254.117,True,True,24
+baseline,Beams 1,VF 1,202.5,False,True,48
+baseline,Concrete 1,Beams 1,178.067,False,True,16
+baseline,Beams 1,VF 2,157.5,False,True,80
+baseline,Cable 1,AW 1,150.0,False,True,0
+baseline,Wire 1,Cable 1,150.0,False,True,8
+baseline,Wire 1,Stators 1,148.0,False,True,0
+baseline,Copper 1,Wire 1,135.0,False,True,48
+baseline,Iron 1,Steel 1,131.374,False,True,128
+baseline,Iron 1,Plates 1,89.41000000000001,False,True,112
+baseline,Steel 1,Plates 1,89.41,False,True,304
+baseline,Copper 1,Sheets 1,86.66699999999999,False,True,0
+baseline,Pipes 1,Stators 1,74.0,False,True,328
+baseline,Frames 1,VF 1,67.5,False,True,0
+baseline,"Coal (3995, 2554)",Steel 1,65.687,True,True,8
+baseline,"Coal (4004, 2629)",Steel 1,65.687,True,True,56
+baseline,Pipes 1,EIB 1,65.625,False,True,16
+baseline,RIP 1,Frames 1,60.937999999999995,False,True,8
+baseline,RIP 1,SP 1,54.0,False,True,112
+baseline,Rotors 1,SP 1,54.0,False,True,168
+baseline,Frames 1,VF 2,52.5,False,True,0
+baseline,RIP 1,SP 2,46.0,False,True,72
+baseline,Rotors 1,SP 2,46.0,False,True,112
+baseline,"OreCopper (3817, 2683)",Copper 1,44.333400000000005,True,True,200
+baseline,Concrete 1,Pipes 1,37.613,False,True,48
+baseline,Steel 1,Pipes 1,37.613,False,True,80
+baseline,Concrete 1,EIB 1,32.813,False,True,0
+baseline,Rotors 1,Motors 1,30.0,False,True,168
+baseline,Stators 1,AW 1,30.0,False,True,56
+baseline,Stators 1,Motors 1,30.0,False,True,56
+baseline,"OreIron (3749, 2599)",Copper 1,22.166700000000002,True,True,112
+baseline,"OreIron (3777, 2542)",Copper 1,22.166700000000002,True,True,8
+baseline,Beams 1,Screws Frames,16.40623447740478,False,True,112
+baseline,"OreIron (3749, 2599)",Iron 1,14.718933333333332,True,True,184
+baseline,"OreIron (3777, 2542)",Iron 1,14.718933333333332,True,True,72
+baseline,"OreCopper (3817, 2683)",Iron 1,14.718933333333332,True,True,224
+baseline,Beams 1,Screws RIP,13.41144884935289,False,True,168
+baseline,Beams 1,Screws Rotors,10.833316673242336,False,True,200
+baseline,Pipes 1,HMF,8.438,False,True,80
+baseline,Concrete 1,HMF,5.625,False,True,168
+baseline,EIB 1,HMF,2.8125,False,True,136
+baseline,Frames 1,HMF,1.875,False,True,104

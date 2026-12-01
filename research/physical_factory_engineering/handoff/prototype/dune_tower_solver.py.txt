@@ -1,0 +1,57 @@
+from pathlib import Path
+exec(Path('/mnt/data/dune_assign.py').read_text().split('best=None;results=[];start=time.time()')[0])
+counts={g:(t,sum(ns)) for g,(t,ns) in spec.items()}; cap={'F':3,'C':8,'A':3}
+oldscore=score
+def score(c,it,p):return oldscore(c,it[:6],[(i[:6],x) for i,x in p])
+def make_towers(h,b,trial):
+ its=[]
+ for g,(t,n) in counts.items():
+  if t=='M':its.append((g,g,t,n,6,5,1,1));continue
+  c=cap[t]; f=math.ceil(n/c); opts=[]
+  for base in range(1,b+1):
+   for ht in range(1,h+1):
+    k=base*ht; num=math.ceil(f/k)
+    for chunks in ([min(k,f-i*k) for i in range(num)],[f//num+(i<f%num) for i in range(num)]):
+     seq=[(q,min(base,math.ceil(q/ht))) for q in chunks];opts.append(seq)
+  def oc(o):return sum(16*base+5+5*math.ceil(q/base) for q,base in o)+rng.uniform(0,30 if trial else 0)
+  seq=min(opts,key=oc);left=n
+  for j,(q,base) in enumerate(seq):
+   nn=min(left,q*c);left-=nn;its.append((f'{g} {j+1}',g,t,nn,4,4*base,q,base))
+ for g in ['Beams','Pipes','Frames','Stators','Motors','EIB','HMF']:its.append((g+' depot',g,'D',0,2,3,0,0))
+ return its
+results=[];best=None
+for h,b in [(1,3),(2,1),(2,3),(3,1),(3,3)]:
+ for tol in [6,8]:
+  vb=None;success=0
+  for trial in range(12):
+   its=make_towers(h,b,trial);p=[]
+   for it in sorted(its,key=lambda i:(i[2]=='D',-i[4]*i[5]*(1+rng.uniform(-.25,.25)))):
+    c=candidates(it[4],it[5]);c=c[(c[:,5]<=tol+1e-7)&feasible(c,p)]
+    if not len(c):break
+    s=score(c,it,p);p.append((it,c[np.argmin(s+rng.exponential(9,len(s)))]))
+   if len(p)!=len(its):continue
+   success+=1;val=objective(p)+sum(i[4]*i[5]*.3+math.ceil(i[6]/max(1,i[7]))*3 for i,c in p)
+   if vb is None or val<vb[0]:vb=(val,p)
+  row=dict(height_cap=h,base_cap=b,relief_cap=tol,success=success)
+  if vb:
+   val,p=vb;row.update(score=val,area=sum(i[4]*i[5] for i,c in p),towers=sum(i[2] not in 'DM' for i,c in p),max_relief=max(c[5] for i,c in p),mean_support=np.average([c[6] for i,c in p],weights=[i[4]*i[5] for i,c in p]))
+   if h==3 and b==3 and (best is None or val<best[0]):best=vb
+  results.append(row);print(row,flush=True)
+if best is None:raise SystemExit('no mixed complete placement')
+records=[]
+for it,c in sorted(best[1],key=lambda a:(list(spec).index(a[0][1]),a[0][2]=='D',a[0][0])):
+ name,g,t,n,w,l,q,b=it;x,y,rw,rh,zp,rel,sup,mx=c
+ records.append(dict(bank=name,product=g,type=t,machines=n,east_m=int(X0+x*8),north_m=int(Y0+y*8),east_F=int(rw),north_F=int(rh),base_F=f'{w}x{l}',module_columns=b,module_floors=q if t!='M' else 0,max_floors=math.ceil(q/b) if b else 0,platform_top_m=zp,relief_m=round(rel,2),mean_support_m=round(sup,2),max_support_m=round(mx,2),foundations=int(rw*rh)))
+df=pd.DataFrame(records);df.to_csv(OUT/'dune_tower_placement.csv',index=False);pd.DataFrame(results).to_csv(OUT/'dune_tower_comparison.csv',index=False)
+print(df.to_string(index=False));print(df.groupby('type')[['machines','foundations','module_floors']].sum())
+fig,ax=plt.subplots(figsize=(13,13));ax.imshow(z,extent=[X0,X1,Y0,Y1],origin='lower',cmap='terrain',vmin=20,vmax=75,alpha=.55);ax.contour(np.arange(X0,X1+1),np.arange(Y0,Y1+1),z,levels=np.arange(20,150,5),colors='#675940',linewidths=.35,alpha=.5)
+colors={'F':'#f1b54b','C':'#75c7b9','A':'#87b1ef','M':'#cb92e1','D':'#e5e5e5'}
+for r in records:
+ x,y=r['east_m'],r['north_m'];w,h=r['east_F']*8,r['north_F']*8;ax.add_patch(Rectangle((x,y),w,h,facecolor=colors[r['type']],edgecolor='#b3312c' if r['relief_m']>6 else '#243345',lw=1.2,alpha=.9));ax.text(x+w/2,y+h/2,f"{r['bank']}\n{r['machines']} · {r['max_floors']} levels\n{r['platform_top_m']:.0f}m",ha='center',va='center',fontsize=6 if r['type']!='D' else 3.8)
+ if r['module_columns']>1:
+  for j in range(1,r['module_columns']):
+   if w>h:ax.plot([x+32*j]*2,[y,y+h],color='#243345',lw=.6,ls='--')
+   else:ax.plot([x,x+w],[y+32*j]*2,color='#243345',lw=.6,ls='--')
+for n in nodes:
+ ax.scatter(n['x'],n['y'],s=26,c={'OreIron':'#e85a38','OreCopper':'#da922f','Stone':'#dddcd3','Coal':'#222222'}.get(n['r'],'#8d5ab5'),edgecolors='white',linewidths=.6);ax.annotate(n['r'].replace('Ore',''),(n['x'],n['y']),xytext=(3,3),textcoords='offset points',fontsize=6)
+ax.set(aspect='equal',xlabel='East (m)',ylabel='North (m)',title='Mk.1 modular tower placement | 4×4 / 4×8 / 4×12 bases\nLabels: machines · max production floors · platform elevation | red: relief >6 m');ax.set_xlim(min(df.east_m.min()-25,3700),max((df.east_m+df.east_F*8).max()+25,4100));ax.set_ylim(df.north_m.min()-25,max((df.north_m+df.north_F*8).max()+25,2720));fig.savefig(OUT/'dune_tower_placement.png',dpi=190,bbox_inches='tight');plt.close(fig)

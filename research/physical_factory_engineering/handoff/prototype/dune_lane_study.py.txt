@@ -1,0 +1,98 @@
+from pathlib import Path
+import pandas as pd,numpy as np, math, re, heapq, collections,itertools
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+from scipy.optimize import linprog
+P=Path('/mnt/data');exec((P/'dune_corridor_solver.py').read_text().split('# Morphology')[0])
+df=pd.read_csv(P/'dune_flexible_mixed.csv'); links=pd.read_csv(P/'dune_flexible_mixed_links.csv'); ingress=pd.read_csv(P/'dune_flow_links.csv').query("kind=='ingress'")
+D={r.complex:r for r in df.itertuples()}; occ=np.zeros((ny,nx),bool)
+for r in D.values():
+ x=(r.east_m-X0)//8;y=(r.north_m-Y0)//8;occ[y:y+r.north_F,x:x+r.east_F]=1
+# corridor cells avoid platforms and native exclusions; relief/slope soft cost
+free=~(occ|bad); edges=collections.defaultdict(list); paths=[]
+def boundary(r):
+ x=(r.east_m-X0)//8;y=(r.north_m-Y0)//8;w=r.east_F;h=r.north_F
+ return [(a,b) for a,b in [(x-1,j) for j in range(y,y+h)]+[(x+w,j) for j in range(y,y+h)]+[(j,y-1) for j in range(x,x+w)]+[(j,y+h) for j in range(x,x+w)] if 0<=a<nx and 0<=b<ny and free[b,a]]
+def nodeport(s):
+ a,b=map(float,re.search(r'\((\d+), (\d+)\)',s).groups()); yy,xx=np.where(free); d=(X0+xx*8+4-a)**2+(Y0+yy*8+4-b)**2; idx=np.argsort(d)[:4];return [(int(xx[i]),int(yy[i])) for i in idx]
+def route(starts,ends,reuse=True):
+ end=set(ends);dist={p:0 for p in starts}; prev={};heap=[(0,p) for p in starts];heapq.heapify(heap)
+ while heap:
+  d,p=heapq.heappop(heap)
+  if d!=dist[p]:continue
+  if p in end:
+   out=[p]
+   while p in prev:p=prev[p];out.append(p)
+   return out[::-1]
+  x,y=p
+  for q in [(x+1,y),(x-1,y),(x,y+1),(x,y-1)]:
+   a,b=q
+   if not(0<=a<nx and 0<=b<ny and free[b,a]):continue
+   k=tuple(sorted((p,q)));step=1+.14*abs(mean[y,x]-mean[b,a])+.05*max(hi[b,a]-lo[b,a]-2,0)
+   if reuse and edges.get(k):step*=.52
+   nd=d+step
+   if nd<dist.get(q,1e99):dist[q]=nd;prev[q]=p;heapq.heappush(heap,(nd,q))
+ return None
+flows=[]
+for r in links.itertuples():
+ if r.source_complex!=r.destination_complex:flows.append((r.source,r.destination,r.source_complex,r.destination_complex,r.peak_items_min,False))
+for r in ingress.itertuples():flows.append((r.source,r.destination,r.source,r.destination,r.peak_items_min,True))
+for s,t,a,b,q,raw in sorted(flows,key=lambda v:-v[4]):
+ p=route(nodeport(a) if raw else boundary(D[a]),boundary(D[b]));
+ paths.append(dict(source=s,destination=t,source_complex=a,destination_complex=b,rate=q,raw=raw,steps=len(p)-1 if p else -1,path=p))
+ if p:
+  for u,v in zip(p,p[1:]):edges[tuple(sorted((u,v)))].append((s,t,q))
+rows=[]
+for (a,b),f in edges.items():
+ # distinct source materials; raw sources kept separate; conservative independent flow reservations
+ slots=sum(math.ceil(q/270) for s,t,q in f); primary=slots>=3
+ rows.append(dict(east1=X0+a[0]*8+4,north1=Y0+a[1]*8+4,east2=X0+b[0]*8+4,north2=Y0+b[1]*8+4,classification='primary' if primary else 'secondary',flow_count=len(f),peak_sum=sum(q for s,t,q in f),reserved_belt_slots=slots,terrain_step_m=abs(mean[a[1],a[0]]-mean[b[1],b[0]])))
+e=pd.DataFrame(rows);e.to_csv(P/'dune_lane_segments.csv',index=False);pd.DataFrame([{k:v for k,v in p.items() if k!='path'} for p in paths]).to_csv(P/'dune_lane_connections.csv',index=False)
+print('lanes',e.groupby('classification').agg(segments=('flow_count','size'),max_slots=('reserved_belt_slots','max'),max_step=('terrain_step_m','max')), 'unserved',[(p['source'],p['destination']) for p in paths if p['steps']<0],flush=True)
+fig,ax=plt.subplots(figsize=(13,12));ax.imshow(z,extent=[X0,X1,Y0,Y1],origin='lower',cmap='terrain',vmin=20,vmax=75,alpha=.48);ax.contour(np.arange(X0,X1+1),np.arange(Y0,Y1+1),z,levels=np.arange(20,100,5),colors='#675940',linewidths=.35,alpha=.5)
+for r in e.itertuples():ax.plot([r.east1,r.east2],[r.north1,r.north2],color='#b64825' if r.classification=='primary' else '#376b92',lw=2.8 if r.classification=='primary' else 1.2,zorder=3)
+for r in D.values():
+ x,y,w,h=r.east_m,r.north_m,r.east_F*8,r.north_F*8;ax.add_patch(Rectangle((x,y),w,h,fc='#c4b1df' if ';' in r.contents else '#c3d9ed' if r.machines else '#eee',ec='#333',zorder=4));ax.text(x+w/2,y+h/2,r.complex.replace(' depot',' D'),ha='center',va='center',fontsize=7,zorder=5)
+for n in nodes:
+ if n['r'] in ['OreIron','OreCopper','Stone','Coal']:ax.scatter(n['x'],n['y'],s=38,c={'OreIron':'#e85a38','OreCopper':'#da922f','Stone':'#dddcd3','Coal':'#222222'}[n['r']],edgecolors='white',zorder=5)
+ax.plot([],[],c='#b64825',lw=3,label='Primary: ≥3 independent flow slots');ax.plot([],[],c='#376b92',lw=1.5,label='Secondary: 1–2 slots');ax.legend(loc='lower left');ax.set(xlim=(3540,4100),ylim=(2180,2740),aspect='equal',xlabel='East (m)',ylabel='North (m)',title='Shared logistics corridor screening • not individual conveyor routing');fig.savefig(P/'dune_logistics_corridors.png',dpi=180,bbox_inches='tight');plt.close(fig)
+# floor assignment: exact enumeration of recipe module labels; proportional peak demands; internal minimum cost transport with greedy for single source or LP otherwise.
+from scipy.optimize import linprog
+out=[]; summaries=[]
+for name in ['RIP 1','Frames 1','Rotors 1']:
+ r=D[name]; parts=[(a,int(b),int(c)) for a,b,c in re.findall(r'([^;]+?): (\d+) machines / (\d+) modules',r.contents)];parts=[(a.strip(),b,c) for a,b,c in parts]; labels=[]; capacities={}
+ for a,n,m in parts:
+  cap=math.ceil(n/m); # use actual machine-type capacities, last module partial
+  cap=8 if a.startswith(('Screws','Sheets')) else 3
+  counts=[cap]*(m-1)+[n-cap*(m-1)];labels.extend([a]*m);capacities[a]=counts
+ internal=links[(links.source_complex==name)&(links.destination_complex==name)]; external=links[((links.source_complex==name)^(links.destination_complex==name))]
+ for cols in [1,2,3]:
+  heights=[len(labels)//cols+int(i<len(labels)%cols) for i in range(cols)];
+  if max(heights)>8 or min(heights)==0:continue
+  # expanded bases at old southwest anchor, either axis; check terrain and other buildings
+  feasible=[]
+  for w,h in set([(4,4*cols),(4*cols,4)]):
+   x=(r.east_m-X0)//8;y=(r.north_m-Y0)//8; other=occ.copy();other[y:y+r.north_F,x:x+r.east_F]=False
+   if x+w>nx or y+h>ny:continue
+   if other[max(0,y-1):y+h+1,max(0,x-1):x+w+1].any() or bad[y:y+h,x:x+w].any():continue
+   relief=hi[y:y+h,x:x+w].max()-lo[y:y+h,x:x+w].min()
+   if relief<=8:feasible.append((w,h,float(relief)))
+  # enumerate label permutations via combinations recursively, actual partial floor assigned last in position order
+  slots=[(i,j) for i,h in enumerate(heights) for j in range(h)];n=len(slots); distance=np.array([[32*abs(a-c)+12*abs(b-d) for c,d in slots] for a,b in slots]);best=None
+  def evaluate(seq):
+   global best
+   idx={a:[i for i,v in enumerate(seq) if v==a] for a,_,_ in parts};cost=0; vert=0; horiz=0
+   for row in internal.itertuples():
+    aa,bb=idx[row.source],idx[row.destination]; q=row.peak_items_min; supply=np.array(capacities[row.source],float);supply*=q/supply.sum(); demand=np.array(capacities[row.destination],float);demand*=q/demand.sum();
+    # all internal edges have one source module or two source modules; greedy sorted cost approximate transport
+    for _,i,j in sorted((distance[a,b],i,j) for i,a in enumerate(aa) for j,b in enumerate(bb)):
+     v=min(supply[i],demand[j]);supply[i]-=v;demand[j]-=v;horiz+=v*32*abs(slots[aa[i]][0]-slots[bb[j]][0]);vert+=v*12*abs(slots[aa[i]][1]-slots[bb[j]][1]);
+   ext=0
+   for row in external.itertuples():
+    a=row.source if row.source_complex==name else row.destination; ids=idx[a]; weights=np.array(capacities[a],float);ext+=row.peak_items_min*np.average([slots[i][1]*12 for i in ids],weights=weights)
+   score=horiz+vert+ext
+   if best is None or score<best[0]:best=(score,horiz,vert,ext,seq)
+  for seq in set(itertools.permutations(labels)):evaluate(seq)
+  score,horiz,vert,ext,seq=best;summaries.append([name,cols,max(heights),16*cols, bool(feasible),str(feasible),round(horiz),round(vert),round(ext),round(score)])
+  for (col,floor),recipe in zip(slots,seq):out.append([name,cols,col+1,floor+1,recipe])
+pd.DataFrame(summaries,columns=['complex','columns','max_floors','ground_F','fits_at_existing_anchor','feasible_dimensions_and_relief','internal_horizontal_index','internal_vertical_index','external_ground_port_vertical_index','total_index']).to_csv(P/'dune_floor_comparison.csv',index=False);pd.DataFrame(out,columns=['complex','variant_columns','column','floor','recipe']).to_csv(P/'dune_floor_modules.csv',index=False);print(pd.DataFrame(summaries).to_string(index=False),flush=True)

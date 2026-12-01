@@ -1,0 +1,44 @@
+source,destination,items_min,raw,access,corridor_m
+Steel 1,Beams 1,267.101,False,True,192
+"Stone (3860, 2544)",Concrete 1,254.117,True,True,24
+Beams 1,VF 1,202.5,False,True,120
+Concrete 1,Beams 1,178.067,False,True,72
+Beams 1,VF 2,157.5,False,True,0
+Cable 1,AW 1,150.0,False,True,0
+Wire 1,Cable 1,150.0,False,True,16
+Wire 1,Stators 1,148.0,False,True,0
+Copper 1,Wire 1,135.0,False,True,40
+Iron 1,Steel 1,131.374,False,True,288
+Iron 1,Plates 1,89.41000000000001,False,True,240
+Steel 1,Plates 1,89.41,False,True,304
+Copper 1,Sheets 1,86.66699999999999,False,True,0
+Pipes 1,Stators 1,74.0,False,True,184
+Frames 1,VF 1,67.5,False,True,200
+"Coal (3995, 2554)",Steel 1,65.687,True,True,8
+"Coal (4004, 2629)",Steel 1,65.687,True,True,56
+Pipes 1,EIB 1,65.625,False,True,128
+RIP 1,Frames 1,60.938,False,True,0
+RIP 1,SP 1,54.0,False,True,80
+Rotors 1,SP 1,54.0,False,True,136
+Frames 1,VF 2,52.5,False,True,0
+RIP 1,SP 2,46.0,False,True,0
+Rotors 1,SP 2,46.0,False,True,72
+"OreCopper (3817, 2683)",Copper 1,44.333400000000005,True,True,200
+Concrete 1,Pipes 1,37.613,False,True,152
+Steel 1,Pipes 1,37.613,False,True,232
+Concrete 1,EIB 1,32.813,False,True,16
+Rotors 1,Motors 1,30.0,False,True,168
+Stators 1,AW 1,30.0,False,True,56
+Stators 1,Motors 1,30.0,False,True,56
+"OreIron (3749, 2599)",Copper 1,22.1667,True,True,112
+"OreIron (3777, 2542)",Copper 1,22.1667,True,True,8
+Beams 1,Screws Frames,16.40623447740478,False,True,16
+"OreIron (3749, 2599)",Iron 1,14.718933333333332,True,True,160
+"OreIron (3777, 2542)",Iron 1,14.718933333333332,True,True,64
+"OreCopper (3817, 2683)",Iron 1,14.718933333333332,True,True,224
+Beams 1,Screws RIP,13.411448849352889,False,True,88
+Beams 1,Screws Rotors,10.833316673242336,False,True,56
+Pipes 1,HMF,8.438,False,True,152
+Concrete 1,HMF,5.625,False,True,152
+EIB 1,HMF,2.8125,False,True,128
+Frames 1,HMF,1.875,False,True,96

@@ -21,3 +21,8 @@ planning_data/manifest.csv        -text
 *.z                               binary
 *.png                             binary
 planning_data/game/source_snapshots/**/*.json  -text
+
+# The 2026-11-30 physical-engineering handoff, preserved byte for byte (its own
+# manifest.csv hashes the files as delivered; several are CRLF CSVs written by
+# the prototype). Never converted. research/ is outside both manifests' scope.
+research/physical_factory_engineering/handoff/**  -text

@@ -1,0 +1,30 @@
+import json,numpy as np
+from rerun_capacity import run
+from layout_opt import ports
+P='/mnt/data/'
+cs=json.load(open(P+'routed_alternatives.json'))
+results=[]
+def compact(c,seed):
+ rng=np.random.default_rng(seed);p=np.array(c['p'],float);d=np.array(c['d']);p[:,:2]*=1.15
+ for i in range(len(p)):
+  wh=d[i][::-1] if int(p[i,2])%2 else d[i];p[i,:2]=np.round(p[i,:2]-wh/2)+wh/2
+ for _ in range(10):
+  for i in rng.permutation(len(p)):
+   if c['names'][i]=='Storage':continue
+   r=ports(p,d)[0];center=(r[:,:2].min(0)+r[:,2:].max(0))/2
+   for axis in rng.permutation(2):
+    old=p[i,axis];p[i,axis]+=np.sign(center[axis]-old);q=ports(p,d)[0];a=q[i];others=np.delete(q,[i,c['names'].index('Storage')],axis=0) if 'Storage' in c['names'] else np.delete(q,i,axis=0)
+    if np.any((a[0]<others[:,2]+1)&(a[2]>others[:,0]-1)&(a[1]<others[:,3]+1)&(a[3]>others[:,1]-1)):p[i,axis]=old
+ return dict(c,p=p.tolist())
+for c in cs:
+ for scale in [1.,1.08,1.16,1.24]:
+  for seed in [0,1]:
+   r=run(c,scale,seed)
+   if r and not r['fail'] and not r['over']:results.append(r)
+ for seed in range(2):
+  r=run(compact(c,seed),1,seed)
+  if r and not r['fail'] and not r['over']:results.append(r)
+ if results:
+  best=min(results,key=lambda r:len(r['crossings'])*35+r['length']+np.prod(r['shape'])*.65)
+  json.dump(best,open(P+'steel_compact_routes.json','w'),default=lambda x:x.item());print(c['mode'],best['shape'],len(best['crossings']),best['length'],flush=True)
+json.dump([{k:r[k] for k in ['mode','scale','seed','shape','length','peak','fail','over']}|{'cross':len(r['crossings'])} for r in results],open(P+'steel_compact_comparison.json','w'),default=lambda x:x.item())
