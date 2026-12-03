@@ -50,6 +50,7 @@ for sub in ("production_adapter", "progression", "realization"):
 if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 
+from production_adapter.scenario import NODE_PURITY_SETTINGS  # noqa: E402
 from production_adapter import OutputTarget, ResourceCap, Scenario, SolveRequest, load  # noqa: E402
 from production_adapter.gamedata import (  # noqa: E402
     load_project_assembly, load_schematic_rows, load_schematic_unlock_rows,
@@ -64,16 +65,21 @@ from progression.power_stack import report_lines as stack_lines  # noqa: E402
 
 PLAN_SCHEMA = "run-plan/1"
 #: The declared run (reframe A20, 2026-11-18): what plan_phase takes, as a
-#: document. Every key required and unknown keys refused, like factory-inputs/1,
-#: so a browser form's gaps are refused here by name, not filled in JS.
-INPUTS_SCHEMA = "run-inputs/1"
+#: document. Every key required and unknown keys refused, like factory-inputs/2,
+#: so a browser form's gaps are refused here by name, not filled in JS. /2 is /1
+#: plus `scenario.node_purity` (reframe A22); /1 is refused by name.
+INPUTS_SCHEMA = "run-inputs/2"
+PAST_INPUTS = {"run-inputs/1": "it has no scenario.node_purity (reframe A22); add \"node_purity\": \"default\" to run it as before, or the game's setting (all_pure, mostly_pure, average, mostly_impure, all_impure), and set schema " + INPUTS_SCHEMA}
+#: the version `to_factory_inputs` writes (factory_run.INPUTS_SCHEMA; pinned
+#: equal by tests/test_run_inputs.py)
+FACTORY_INPUTS_SCHEMA = "factory-inputs/2"
 INPUT_KEYS = ("schema", "playthrough", "scenario", "phase", "horizon_min", "horizon_fraction",
               "power_statistic", "fuel_byproducts", "standing_generators", "generation_mix")
-#: the same shapes as factory-inputs/1 (pinned equal by tests/test_run_inputs.py)
+#: the same shapes as factory-inputs/2 (pinned equal by tests/test_run_inputs.py)
 PLAYTHROUGH_KEYS = ("through_tier", "milestones", "research", "alternates")
 SCENARIO_KEYS = ("recipe_input_multiplier", "machine_power_multiplier",
                  "project_assembly_requirement_multiplier", "fluid_input_floor",
-                 "fluid_rounding_unit")
+                 "fluid_rounding_unit", "node_purity")
 #: The factory track's declarations a hand-off needs beyond the run (A20): every
 #: argument of to_factory_inputs, none taken from its keyword defaults.
 HANDOFF_KEYS = ("world_config_id", "label", "socket_ids", "supply", "pumps_water", "power_mode",
@@ -239,7 +245,7 @@ def to_factory_inputs(
     grid_mw: float = 0.0, spare_mw: float = 0.0,
     infrastructure_policy: str = "highest_then_step_down", fixed_rate: bool = True,
 ) -> dict:
-    """A1: hand one run-plan step to the factory track as factory-inputs/1.
+    """A1: hand one run-plan step to the factory track as factory-inputs/2.
 
     The goal mix is the phase bill in PROPORTION, its largest part at 1 unit,
     so a scale of (largest bill / horizon) delivers the bill over the horizon.
@@ -254,18 +260,19 @@ def to_factory_inputs(
     """
     s = plan.scenario
     if s.input_amount_floor is not None:
-        raise RunPlanError("factory-inputs/1 carries fluid_input_floor, not the legacy floor")
+        raise RunPlanError(f"{FACTORY_INPUTS_SCHEMA} carries fluid_input_floor, not the legacy floor")
     st = plan.state
     largest = max(p.bill_units for p in plan.parts)
     return {
-        "schema": "factory-inputs/1", "world_config_id": world_config_id,
+        "schema": FACTORY_INPUTS_SCHEMA, "world_config_id": world_config_id,
         "playthrough": {"through_tier": None, "milestones": list(st.milestones),
                         "research": list(st.research), "alternates": list(st.alternates)},
         "scenario": {"recipe_input_multiplier": s.recipe_input_multiplier,
                      "machine_power_multiplier": s.machine_power_multiplier,
                      "project_assembly_requirement_multiplier": s.project_assembly_requirement_multiplier,
                      "fluid_input_floor": s.fluid_input_floor,
-                     "fluid_rounding_unit": s.fluid_rounding_unit},
+                     "fluid_rounding_unit": s.fluid_rounding_unit,
+                     "node_purity": s.node_purity},
         "site": {"label": label, "socket_ids": list(socket_ids),
                  "supply": [{"item_id": i, "rate_per_min": r} for i, r in supply],
                  "pumps_water": pumps_water},
@@ -292,8 +299,10 @@ def _keys(where: str, doc, keys) -> None:
 
 
 def run_inputs(doc: dict, repo: pathlib.Path = REPO) -> PhasePlan:
-    """Plan a run-inputs/1 document (A20). Shape is checked here; content where
-    it is owned (playthrough ids, Scenario, horizon, power stack)."""
+    """Plan a run-inputs/2 document (A20, A22). Shape is checked here; content
+    where it is owned (playthrough ids, Scenario, horizon, power stack)."""
+    if isinstance(doc, dict) and doc.get("schema") in PAST_INPUTS:
+        raise RunPlanError(f"inputs schema {doc['schema']!r}: {PAST_INPUTS[doc['schema']]}")
     _keys("inputs", doc, INPUT_KEYS)
     if doc["schema"] != INPUTS_SCHEMA:
         raise RunPlanError(f"inputs schema {doc['schema']!r}, this reads {INPUTS_SCHEMA}")
@@ -328,8 +337,8 @@ def run_inputs(doc: dict, repo: pathlib.Path = REPO) -> PhasePlan:
 
 
 def handoff(run_doc: dict, decl: dict, repo: pathlib.Path = REPO) -> dict:
-    """A1 hand-off from documents (A20): plan `run_doc` (run-inputs/1) and write
-    the factory-inputs/1 for it with every factory declaration in `decl`
+    """A1 hand-off from documents (A20): plan `run_doc` (run-inputs/2) and write
+    the factory-inputs/2 for it with every factory declaration in `decl`
     (HANDOFF_KEYS, all required). A step with blocked parts is refused: the
     factory would refuse its goal mix anyway, and the blocked list says why."""
     _keys("handoff", decl, HANDOFF_KEYS)
@@ -418,6 +427,9 @@ def main(argv=None) -> int:
     when.add_argument("--horizon-min", type=float)
     when.add_argument("--horizon-fraction", type=float, help="of the one-machine ceiling")
     ap.add_argument("--recipe-multiplier", type=float, default=1.0)
+    ap.add_argument("--node-purity", choices=NODE_PURITY_SETTINGS, default="default",
+                    help="the game's advanced node-purity setting (reframe A22); carried to the "
+                         "plan's scenario (a run plan draws no sockets itself)")
     ap.add_argument("--power-multiplier", type=float, default=1.0)
     ap.add_argument("--pa-multiplier", type=float, default=1.0)
     ap.add_argument("--fluid-input-floor", type=float, default=None)
@@ -439,7 +451,8 @@ def main(argv=None) -> int:
     scenario = Scenario(recipe_input_multiplier=args.recipe_multiplier,
                         machine_power_multiplier=args.power_multiplier,
                         project_assembly_requirement_multiplier=args.pa_multiplier,
-                        fluid_input_floor=args.fluid_input_floor)
+                        fluid_input_floor=args.fluid_input_floor,
+                        node_purity=args.node_purity)
     plan = plan_phase(REPO, state=state, scenario=scenario, phase=args.phase,
                       horizon_min=args.horizon_min, horizon_fraction=args.horizon_fraction,
                       power_statistic=PowerStatistic(args.power_statistic),

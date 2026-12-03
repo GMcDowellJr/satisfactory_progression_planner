@@ -1,0 +1,86 @@
+from pathlib import Path
+exec(Path('/mnt/data/dune_assign.py').read_text().split('best=None;results=[];start=time.time()')[0])
+import re
+from scipy.spatial.distance import cdist
+p0=pd.read_csv(OUT/'dune_flow_placement.csv'); f=pd.read_csv(OUT/'dune_flow_links.csv'); rng=np.random.default_rng(20261130)
+origin=np.array([X0,Y0]); center=lambda p:(p[:,:2]+p[:,2:4]/2)*8+origin
+parts={r.bank:(r['product'],r.type,int(r.machines),int(r.module_floors)) for _,r in p0.iterrows()}; raw=[]; links=[]
+for _,r in f.iterrows():
+ if r.kind=='ingress':
+  a=np.array([float(v) for v in re.search(r'\((\d+), (\d+)\)',r.source).groups()]); nd=min(nodes,key=lambda v:(v['x']-a[0])**2+(v['y']-a[1])**2);raw.append((r.source,r.destination,r.peak_items_min,np.array([nd['x'],nd['y']])))
+ else:links.append((r.source,r.destination,r.peak_items_min))
+base=np.array([[(r.east_m-X0)/8,(r.north_m-Y0)/8,r.east_F,r.north_F,r.platform_top_m,r.relief_m,r.mean_support_m,r.max_support_m] for _,r in p0.iterrows()]); basepos=dict(zip(p0.bank,base)); base_xy=dict(zip(p0.bank,center(base)))
+bi=sum(q*np.abs(base_xy[a]-base_xy[b]).sum() for a,b,q in links);br=sum(q*np.abs(base_xy[b]-xy).sum() for a,b,q,xy in raw);print('baseline',bi,br,flush=True)
+def solve(mode):
+ ps=parts.copy(); ee=links.copy(); gr={k:[k] for k in ps}
+ if mode!='product':
+  del ps['Screws 1'];del gr['Screws 1'];ee=[(a,b,q) for a,b,q in ee if 'Screws 1' not in (a,b)];tot=sum(q for a,b,q in links if a=='Screws 1')
+  for target,n in [('RIP 1',3),('Frames 1',4),('Rotors 1',3)]:
+   k='Screws '+target.split()[0];q=next(q for a,b,q in links if a=='Screws 1' and b==target);ps[k]=('Screws','C',n,1);gr[k]=[k];ee.extend([('Beams 1',k,40.651*q/tot),(k,target,q)])
+ if mode=='mixed':
+  for k,others in [('RIP 1',['Plates 1','Screws RIP']),('Frames 1',['Screws Frames']),('Rotors 1',['Sheets 1','Screws Rotors'])]:
+   for a in others:gr[k]+=gr.pop(a)
+ names=list(gr);N=len(names);owner={k:i for i,n in enumerate(names) for k in gr[n]};mods=np.array([sum(ps[k][3] for k in gr[n]) for n in names]);W=np.zeros((N,N));anc=[[] for _ in names]
+ for a,b,q in ee:
+  i,j=owner[a],owner[b]
+  if i!=j:W[i,j]+=q;W[j,i]+=q
+ for a,b,q,xy in raw:anc[owner[b]].append((xy,q))
+ weights=W/270+.35*(W>0);longW=W/1080+.15*(W>0);cs=[]
+ for i,n in enumerate(names):
+  if ps[n][1] in ('D','M'):c=candidates(2,3) if ps[n][1]=='D' else candidates(5,6)
+  else:c=np.concatenate([candidates(4,4*b) for b in range(1,min(3,mods[i])+1) if math.ceil(mods[i]/b)<=8])
+  cs.append(c[c[:,5]<=8.00001])
+ def local(c,i):
+  h=np.ceil(mods[i]/np.maximum(1,c[:,2]*c[:,3]/16));return 4*c[:,6]+3*np.maximum(c[:,5]-4,0)+10*np.maximum(c[:,5]-6,0)+.24*c[:,2]*c[:,3]+.9*np.maximum(h-2,0)**2
+ def cost(i,c,p):
+  xy=center(c);s=local(c,i);pp=center(p);js=np.where((W[i]>0)&np.isfinite(pp[:,0]))[0]
+  if len(js):
+   d=np.abs(xy[:,None]-pp[js]).sum(2);s+=(d@weights[i,js]+(np.maximum(d-100,0)**2/100)@longW[i,js])/8
+  for a,q in anc[i]:s+=np.abs(xy-a).sum(1)*(q/270+.25)*6/8
+  return s
+ def obj(p):
+  xy=center(p);d=cdist(xy,xy,'cityblock');return sum(local(p[i:i+1],i)[0] for i in range(N))+(np.sum(d*weights)+np.sum(np.maximum(d-100,0)**2/100*longW))/16+sum(np.abs(xy[i]-a).sum()*(q/270+.25)*6/8 for i in range(N) for a,q in anc[i])
+ def met(p):
+  xy=center(p);return sum(q*np.abs(xy[owner[a]]-xy[owner[b]]).sum() for a,b,q in ee),sum(q*np.abs(xy[owner[b]]-a).sum() for _,b,q,a in raw)
+ def mask(c,p,i):return feasible(c,[(None,v) for j,v in enumerate(p) if j!=i and np.isfinite(v[0])])
+ best=None;bv=float('inf');success=0
+ for trial in range(5):
+  p=np.full((N,8),np.nan)
+  if trial==0:
+   for i,n in enumerate(names):
+    if n in basepos and mods[i]<=8*max(1,basepos[n][2]*basepos[n][3]/16):p[i]=basepos[n]
+  elif trial%3==0 and best is not None:p=best.copy()
+  for i in sorted(range(N),key=lambda i:(ps[names[i]][1]=='D',-mods[i]*(1+rng.uniform(-.4,.4)))):
+   if np.isfinite(p[i,0]):continue
+   c=cs[i];c=c[mask(c,p,i)]
+   if not len(c):break
+   p[i]=c[np.argmin(cost(i,c,p)+rng.exponential(9,len(c)))]
+  if not np.isfinite(p).all():continue
+  success+=1
+  for sweep in range(5):
+   for i in rng.permutation(N):
+    c=cs[i];c=c[mask(c,p,i)];p[i]=c[np.argmin(cost(i,c,p)+rng.exponential(2 if sweep<2 else 0,len(c)))]
+  v=obj(p)
+  if v<bv:best=p.copy();bv=v;print(mode,trial,round(v,1),met(p),flush=True)
+ p=best;xy=center(p);rows=[]
+ for i,n in enumerate(names):
+  x,y,w,h,top,rel,sup,mx=p[i];ar=z[int(y)*8:int(y+h)*8+1,int(x)*8:int(x+w)*8+1];cols=int(w*h/16) if mods[i] else 0;floors=math.ceil(mods[i]/cols) if cols else 0
+  rows.append(dict(complex=n,contents='; '.join(f'{k}: {ps[k][2]} machines / {ps[k][3]} modules' for k in gr[n]),machines=sum(ps[k][2] for k in gr[n]),east_m=int(X0+x*8),north_m=int(Y0+y*8),east_F=int(w),north_F=int(h),module_columns=cols,module_floors=mods[i],max_floors=floors,platform_top_m=top,relief_m=round(ar.max()-ar.min(),2),mean_support_m=round(top-ar.mean(),2),max_support_m=round(top-ar.min(),2),foundations=int(w*h)))
+ df=pd.DataFrame(rows);df.to_csv(OUT/f'dune_flexible_{mode}.csv',index=False)
+ ff=pd.DataFrame([(a,b,names[owner[a]],names[owner[b]],q,np.abs(xy[owner[a]]-xy[owner[b]]).sum()) for a,b,q in ee],columns=['source','destination','source_complex','destination_complex','peak_items_min','horizontal_center_m']);ff.to_csv(OUT/f'dune_flexible_{mode}_links.csv',index=False)
+ mi,mr=met(p);su=dict(mode=mode,score=bv,internal=mi,ingress=mr,foundations=df.foundations.sum(),complexes=sum(df.machines>0),modules=df.module_floors.sum(),max_floors=df.max_floors.max(),max_relief=df.relief_m.max(),mean_support=np.average(df.mean_support_m,weights=df.foundations),success=success);return su,df,p,ee,owner
+outputs=[solve(m) for m in ['product','localized','mixed']];pd.DataFrame([o[0] for o in outputs]).to_csv(OUT/'dune_flexible_comparison.csv',index=False);print([o[0] for o in outputs],flush=True)
+from matplotlib.patches import FancyArrowPatch
+fig,axs=plt.subplots(1,3,figsize=(19,9),layout='constrained')
+for ax,(su,df,p,ee,owner) in zip(axs,outputs):
+ xy=center(p);ax.imshow(z,extent=[X0,X1,Y0,Y1],origin='lower',cmap='terrain',vmin=20,vmax=75,alpha=.48);ax.contour(np.arange(X0,X1+1),np.arange(Y0,Y1+1),z,levels=np.arange(20,150,5),colors='#675940',linewidths=.3,alpha=.5)
+ for a,b,q in ee:
+  i,j=owner[a],owner[b]
+  if i==j or q<40:continue
+  ax.add_patch(FancyArrowPatch(xy[i],xy[j],arrowstyle='-|>',mutation_scale=7,linewidth=.5+q/300,color='#a34724' if a.startswith('Screws') else '#395b81',alpha=.42,zorder=2,shrinkA=9,shrinkB=9))
+ for _,r in df.iterrows():
+  x,y,w,h=r.east_m,r.north_m,r.east_F*8,r.north_F*8;col='#b6a1d9' if ';' in r.contents else '#a3c6e8' if r.machines else '#ddd';ax.add_patch(Rectangle((x,y),w,h,facecolor=col,edgecolor='#a43b31' if r.relief_m>6 else '#243345',lw=1,zorder=3));ax.text(x+w/2,y+h/2,r.complex.replace(' depot',' D')+(f'\n{r.max_floors} floors' if r.machines else ''),ha='center',va='center',fontsize=6,zorder=4)
+ for n in nodes:
+  if n['r'] in ['OreIron','OreCopper','Stone','Coal']:ax.scatter(n['x'],n['y'],s=20,c={'OreIron':'#e85a38','OreCopper':'#da922f','Stone':'#dddcd3','Coal':'#222222'}[n['r']],edgecolors='white',zorder=5)
+ ax.set(xlim=(3504,4248),ylim=(2000,2800),aspect='equal',xlabel='East (m)',ylabel='North (m)',title=f"{su['mode'].title()} | {su['foundations']} ground F")
+fig.suptitle('Flexible-height blueprint complexes | logical flows, not belt routes');fig.savefig(OUT/'dune_flexible_comparison.png',dpi=160);plt.close(fig)

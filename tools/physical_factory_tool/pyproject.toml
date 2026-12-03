@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "satisfactory-physical-factory-tool"
+version = "0.1.0"
+description = "Physical factory engineering: complexes of construction modules on terrain with factory-scale logistics corridors (site-planner reframe A21)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -36,7 +36,9 @@ import pathlib
 from dataclasses import dataclass
 
 from production_adapter.contracts import AllowedRecipes, ItemId, ProducerClass, RecipeId, RecipeMode
-from production_adapter.gamedata import Capability, load_logistics, load_schematic_rows
+from production_adapter.gamedata import (
+    Capability, load_logistics, load_schematic_rows, load_schematic_unlock_rows,
+)
 
 from .playthrough import RESEARCH_TYPE, PlaythroughState
 from .pool import PoolAvailability, available_at
@@ -182,3 +184,21 @@ def _logistics(repo_root, owned: frozenset[str]) -> tuple[Capability, ...]:
         if hits[0].schematic_id in owned:
             out.append(c)
     return tuple(out)
+
+
+def building_recipe_owned(repo_root: str | pathlib.Path, state: PlaythroughState,
+                          recipe_id: RecipeId) -> bool:
+    """Whether any schematic the state owns grants `recipe_id`, read from
+    schematic_recipe_unlocks.
+
+    For BUILDING recipes (the Blueprint Designer, Recipe_BlueprintDesigner_C,
+    granted by Schematic_4-5_C), which `availability().recipe_ids` does not
+    carry: that holds production recipes only. Reframe A21: the physical
+    engine reports whether a construction module can be built in the declared
+    playthrough. Reported, never assumed; a recipe no schematic grants is
+    refused by name rather than read as owned or locked.
+    """
+    grants = [r.schematic_id for r in load_schematic_unlock_rows(repo_root) if r.recipe_id == recipe_id]
+    if not grants:
+        raise ValueError(f"no schematic grants {recipe_id!r}; cannot say whether it is owned")
+    return any(g in state.owned_schematics for g in grants)

@@ -99,11 +99,11 @@ def test_the_factory_track_reports_its_by_products():
         sys.modules["factory_run"] = F
         spec.loader.exec_module(F)
     doc = {
-        "schema": "factory-inputs/1", "world_config_id": "default_502094",
+        "schema": "factory-inputs/2", "world_config_id": "default_502094",
         "playthrough": {"through_tier": 5, "milestones": [], "research": [], "alternates": []},
         "scenario": {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
                      "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-                     "fluid_rounding_unit": "mL"},
+                     "fluid_rounding_unit": "mL", "node_purity": "default"},
         "site": {"label": "oil", "socket_ids": ["BP_ResourceNode100", "BP_ResourceNode14_609"],
                  "supply": [], "pumps_water": False},
         "goal_mix": [{"item_id": PLASTIC, "units": 1}], "goal": "balanced",
@@ -157,11 +157,11 @@ def test_in_grid_mode_burned_fuel_is_not_a_leftover():
         sys.modules["factory_run"] = F
         spec.loader.exec_module(F)
     doc = {
-        "schema": "factory-inputs/1", "world_config_id": "default_502094",
+        "schema": "factory-inputs/2", "world_config_id": "default_502094",
         "playthrough": {"through_tier": 5, "milestones": [], "research": [], "alternates": []},
         "scenario": {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
                      "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-                     "fluid_rounding_unit": "mL"},
+                     "fluid_rounding_unit": "mL", "node_purity": "default"},
         "site": {"label": "oil", "socket_ids": ["BP_ResourceNode100", "BP_ResourceNode14_609"],
                  "supply": [], "pumps_water": False},
         "goal_mix": [{"item_id": PLASTIC, "units": 1}], "goal": "balanced",

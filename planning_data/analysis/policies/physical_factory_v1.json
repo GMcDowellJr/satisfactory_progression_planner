@@ -1,0 +1,82 @@
+{
+  "policy_id": "physical_factory_v1",
+  "status": "prototype_constants_declared; every value below is the 2026-11-30 Dune Desert prototype's (research/physical_factory_engineering), moved from code into data. None is an approved product decision (site-planner reframe A21.3); change them here, never in code.",
+  "production_surface": {
+    "allowed_provenance": [1],
+    "exclude_water": true,
+    "socket_exclusion_radius_m": 16.0,
+    "max_relief_m": 8.0,
+    "min_terrain_m": null,
+    "platform_clearance_m": 0.5,
+    "platform_round_up_to_m": 1.0,
+    "note": "strict: native landscape only, dry, 16 m clear of every resource socket, at most 8 m relief under a level platform; platform top = ceil(max terrain + 0.5 m) to 1 m"
+  },
+  "arrangement": {
+    "base_shapes": [[1, 1], [1, 2], [1, 3]],
+    "max_floors": 8,
+    "note": "bases of 1, 2 or 3 module columns in a row (4x4, 4x8, 4x12 F for Mk.1 modules, both rotations); eight floors was the research's SEARCH bound, not a physical maximum"
+  },
+  "floors": {
+    "column_pitch_m": 32.0,
+    "floor_pitch_m": 12.0,
+    "exact_limit": 20000,
+    "note": "floor pitch 12 m is an unverified assumption (handoff); column pitch = one 4 F module; external connections assumed at ground-level ports"
+  },
+  "placement": {
+    "gap_F": 1,
+    "support_weight": 3.0,
+    "relief_soft_m": 4.0,
+    "relief_soft_weight": 2.0,
+    "relief_hard_m": 6.0,
+    "relief_hard_weight": 8.0,
+    "area_weight": 0.22,
+    "free_floors": 2,
+    "height_weight": 0.65,
+    "floor_index_weight": 0.0005,
+    "link_weight": 0.25,
+    "long_tiles": 15.0,
+    "long_scale": 25.0,
+    "long_link_weight": 0.05,
+    "ingress_weight": 3.0,
+    "warm_weight": 0.9,
+    "restarts": 4,
+    "sweeps": 7,
+    "noise_early": 2.0,
+    "noise_late": 0.1
+  },
+  "corridor": {
+    "max_width_F": 3,
+    "width_relief_allowance_m": [100.0, 12.0, 8.0],
+    "relief_weight": 0.4,
+    "soft_weight": 0.6,
+    "new_tile_weight": 0.12,
+    "base_step": 1.0,
+    "shared_step": 0.48,
+    "reserved_step": 0.8,
+    "elevation_weight": 0.08,
+    "port_candidates": 4,
+    "note": "logistics passability is relaxed (data present and clear of socket buffers); wet and non-landscape ground and relief beyond the width's allowance are priced, not forbidden"
+  },
+  "objective": {
+    "objective_id": "prototype_composite_v1",
+    "terms": [
+      {"metric": "transport_item_m", "weight": 1.0, "unit": "item-m/min (envelope rate x routed length)"},
+      {"metric": "ingress_item_m", "weight": 2.0, "unit": "item-m/min"},
+      {"metric": "floor_index", "weight": 1.0, "unit": "item-m/min proxy (floors.py)"},
+      {"metric": "corridor_tiles", "weight": 300.0, "unit": "foundations reserved for logistics"}
+    ],
+    "note": "the prototype's own selection rule (dune_corridor_revised.py). A declared profile, not a recommendation: every metric is also reported on its own, and a different profile can be declared"
+  },
+  "refine": {
+    "rounds": 2,
+    "moves_per_complex": 3
+  },
+  "pareto_metrics": ["transport_item_m", "ingress_item_m", "corridor_tiles", "production_foundations"],
+  "morphology": {
+    "smooth_m": 12.0,
+    "surround_m": 48.0,
+    "flat_grade": 0.08,
+    "tpi_m": 1.5,
+    "curvature": 0.002
+  }
+}

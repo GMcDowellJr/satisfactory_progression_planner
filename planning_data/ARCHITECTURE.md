@@ -59,3 +59,22 @@ Buildable surfaces are derived from the immutable/versioned world extraction rat
 ## Visualization / QA boundary
 
 `tools/world_viewer/` sits downstream of world extraction and derived analysis. It renders terrain, water, canonical resource sockets, and build-surface membership without changing those datasets. Interactive rendering, screenshots, and GLB export are presentation products rather than canonical world facts. This keeps later Three.js/mobile/in-game clients free to consume the same stable artifacts.
+
+## Physical factory engineering (reframe A21)
+
+Physical engineering sits downstream of world analysis and of the production
+plan, and reads both as data:
+
+- `planning/model/construction/construction_modules.csv`: the construction-module
+  library (capacity per floor, footprint, unlock, capacity and geometry status).
+  It is planning vocabulary, not game reference data.
+- `analysis/policies/physical_factory_v1.json`: every surface rule, weight,
+  bound and assumption the engine uses, including the declared objective
+  profile.
+- Module-scale terrain is a third surface family beside the v9 industrial pads
+  and the corridor topology. It is derived from the same world extraction by
+  `build_surface_tool.module_footprints`, and nothing derived is stored as
+  canon.
+- Resource sockets are used by canonical identity. Exclusion zones follow
+  socket geometry, so they are the same in every resource configuration.
+

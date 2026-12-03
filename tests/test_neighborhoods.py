@@ -145,22 +145,24 @@ def test_purity_order_without_weights_is_refused(sockets):
 
 def test_cli_refuses_half_a_dedupe(capsys):
     with pytest.raises(SystemExit):
-        nb.main(["--radius", "350", "--min-nodes", "2", "--include", "resource_node",
-                 "--dedupe-jaccard", "0.78"])
+        nb.main(["--node-purity", "default", "--radius", "350", "--min-nodes", "2",
+                 "--include", "resource_node", "--dedupe-jaccard", "0.78"])
     assert "all three" in capsys.readouterr().err
 
 
 def test_cli_requires_the_policy(capsys):
-    for missing in (["--min-nodes", "2", "--include", "resource_node"],
-                    ["--radius", "350", "--include", "resource_node"],
-                    ["--radius", "350", "--min-nodes", "2"]):
+    for missing in (["--node-purity", "default", "--min-nodes", "2", "--include", "resource_node"],
+                    ["--node-purity", "default", "--radius", "350", "--include", "resource_node"],
+                    ["--node-purity", "default", "--radius", "350", "--min-nodes", "2"],
+                    ["--radius", "350", "--min-nodes", "2", "--include", "resource_node"]):
         with pytest.raises(SystemExit):
             nb.main(missing)
 
 
 def test_export_is_lf_and_self_contained(sockets, tmp_path):
     path = tmp_path / "nb.json"
-    args = ["--radius", "350", "--min-nodes", "2", "--dedupe-jaccard", "0.78", "--dedupe-seed-m", "175",
+    args = ["--node-purity", "default", "--radius", "350", "--min-nodes", "2",
+            "--dedupe-jaccard", "0.78", "--dedupe-seed-m", "175",
             "--dedupe-order", "most_types_first", "--export", str(path)]
     for kind, item in V020_INCLUDE:
         args += ["--include", f"{kind}:{item}"]
@@ -168,9 +170,58 @@ def test_export_is_lf_and_self_contained(sockets, tmp_path):
     raw = path.read_bytes()
     assert b"\r" not in raw and raw.endswith(b"}\n")
     doc = json.loads(raw)
-    assert doc["schema"] == nb.EXPORT_SCHEMA == "neighborhoods/1"
+    assert doc["schema"] == nb.EXPORT_SCHEMA == "neighborhoods/2"
+    assert doc["node_purity"] == "default"
+    assert all(s["purity"] == s["configured_purity"] for s in doc["sockets"])
     assert doc["policy"]["dedupe"] == {"jaccard": 0.78, "seed_distance_m": 175.0, "order": "most_types_first"}
     assert len(doc["neighborhoods"]) == 276
     carried = {s["socket_id"] for s in doc["sockets"]}
     assert {sid for n in doc["neighborhoods"] for sid in n["socket_ids"]} == carried
     assert {s["item_id"] for s in doc["sockets"]} <= set(doc["names"]["items"])
+
+
+# --- the node-purity setting (reframe A22.8, Greg 2026-12-03) ------------------------
+
+POLICY_V020 = REPO / "tools" / "site_planner_web" / "precomputed" / "policy_v020.json"
+
+
+@pytest.fixture(scope="module")
+def by_setting():
+    policy = json.loads(POLICY_V020.read_text(encoding="utf-8"))
+    from production_adapter.scenario import NODE_PURITY_SETTINGS
+    return {s: nb.export_for(policy, "default_502094", s) for s in NODE_PURITY_SETTINGS}
+
+
+def test_resource_nodes_follow_the_setting_and_wells_do_not(by_setting):
+    for setting, doc in by_setting.items():
+        assert doc["node_purity"] == setting
+        nodes = {s["purity"] for s in doc["sockets"] if s["source_kind"] == "resource_node"}
+        expect = {"all_pure": {"pure"}, "average": {"normal"}, "all_impure": {"impure"}}.get(setting)
+        if expect:
+            assert nodes == expect
+        assert all(s["purity"] == s["configured_purity"]
+                   for s in doc["sockets"] if s["source_kind"] != "resource_node")
+
+
+def test_purity_counts_are_the_settings(by_setting):
+    # iron comes only from resource nodes, so its counts follow the setting
+    for setting, level in (("all_pure", "pure"), ("average", "normal"), ("all_impure", "impure")):
+        counts = [n["purity_counts"]["Desc_OreIron_C"] for n in by_setting[setting]["neighborhoods"]
+                  if "Desc_OreIron_C" in n["purity_counts"]]
+        assert counts and all(set(c) == {level} for c in counts), setting
+
+
+def test_the_setting_moves_which_near_duplicates_survive(by_setting):
+    """Measured 2026-12-03 (v0.20 policy, default_502094): the purity weights of
+    most_types_first change 4 of 267 distinct neighborhoods under every
+    fixed-level setting and mostly_pure; mostly_impure keeps default's."""
+    sets = {s: {frozenset(n["socket_ids"]) for n in d["neighborhoods"]} for s, d in by_setting.items()}
+    for s in ("all_pure", "mostly_pure", "average", "all_impure"):
+        assert len(sets[s] - sets["default"]) == 4, s
+    assert sets["mostly_impure"] == sets["default"]
+
+
+def test_an_undeclared_setting_is_refused():
+    policy = json.loads(POLICY_V020.read_text(encoding="utf-8"))
+    with pytest.raises(nb.NeighborhoodError, match="declare one of"):
+        nb.export_for(policy, "default_502094", "pure")

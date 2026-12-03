@@ -1,0 +1,47 @@
+source,destination,source_complex,destination_complex,peak_items_min,horizontal_center_m
+Beams 1,Beams depot,Beams 1,Beams depot,90.0,84.0
+Beams 1,VF 1,Beams 1,VF 1,202.5,128.0
+Beams 1,VF 2,Beams 1,VF 2,157.5,160.0
+Cable 1,AW 1,Cable 1,AW 1,150.0,40.0
+Concrete 1,Beams 1,Concrete 1,Beams 1,178.067,80.0
+Concrete 1,EIB 1,Concrete 1,EIB 1,32.813,48.0
+Concrete 1,HMF,Concrete 1,HMF,5.625,236.0
+Concrete 1,Pipes 1,Concrete 1,Pipes 1,37.613,112.0
+Copper 1,Sheets 1,Copper 1,Rotors 1,86.66699999999999,64.0
+Copper 1,Wire 1,Copper 1,Wire 1,135.0,88.0
+EIB 1,EIB depot,EIB 1,EIB depot,30.0,36.0
+EIB 1,HMF,EIB 1,HMF,2.8125,204.0
+Frames 1,Frames depot,Frames 1,Frames depot,30.0,100.0
+Frames 1,HMF,Frames 1,HMF,1.875,140.0
+Frames 1,VF 1,Frames 1,VF 1,67.5,64.0
+Frames 1,VF 2,Frames 1,VF 2,52.5,48.0
+HMF,HMF depot,HMF,HMF depot,2.8125,48.0
+Iron 1,Plates 1,Iron 1,RIP 1,89.41000000000001,176.0
+Iron 1,Steel 1,Iron 1,Steel 1,131.374,192.0
+Motors 1,Motors depot,Motors 1,Motors depot,30.0,124.0
+Pipes 1,EIB 1,Pipes 1,EIB 1,65.625,80.0
+Pipes 1,HMF,Pipes 1,HMF,8.438,132.0
+Pipes 1,Pipes depot,Pipes 1,Pipes depot,40.0,84.0
+Pipes 1,Stators 1,Pipes 1,Stators 1,74.0,256.0
+Plates 1,RIP 1,RIP 1,RIP 1,268.229,0.0
+RIP 1,Frames 1,RIP 1,Frames 1,60.938,72.0
+RIP 1,SP 1,RIP 1,SP 1,54.0,120.0
+RIP 1,SP 2,RIP 1,SP 2,46.0,80.0
+Rotors 1,Motors 1,Rotors 1,Motors 1,30.0,160.0
+Rotors 1,SP 1,Rotors 1,SP 1,54.0,192.0
+Rotors 1,SP 2,Rotors 1,SP 2,46.0,152.0
+Sheets 1,Rotors 1,Rotors 1,Rotors 1,86.667,0.0
+Stators 1,AW 1,Stators 1,AW 1,30.0,120.0
+Stators 1,Motors 1,Stators 1,Motors 1,30.0,96.0
+Stators 1,Stators depot,Stators 1,Stators depot,24.0,52.0
+Steel 1,Beams 1,Steel 1,Beams 1,267.101,152.0
+Steel 1,Pipes 1,Steel 1,Pipes 1,37.613,104.0
+Steel 1,Plates 1,Steel 1,RIP 1,89.41,368.0
+Wire 1,Cable 1,Wire 1,Cable 1,150.0,72.0
+Wire 1,Stators 1,Wire 1,Stators 1,148.0,56.0
+Beams 1,Screws RIP,Beams 1,RIP 1,13.411448849352889,216.0
+Screws RIP,RIP 1,RIP 1,RIP 1,697.3959999999998,0.0
+Beams 1,Screws Frames,Beams 1,Frames 1,16.40623447740478,192.0
+Screws Frames,Frames 1,Frames 1,Frames 1,853.125,0.0
+Beams 1,Screws Rotors,Beams 1,Rotors 1,10.833316673242336,144.0
+Screws Rotors,Rotors 1,Rotors 1,Rotors 1,563.333,0.0

@@ -39,6 +39,7 @@ if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 
 from production_adapter import FLUID_ROUNDING_VARIANTS, load  # noqa: E402
+from production_adapter.scenario import NODE_PURITY_SETTINGS  # noqa: E402
 from production_adapter.gamedata import (  # noqa: E402
     load_building_recipe_rows, load_project_assembly, load_recipe_rows, load_schematic_rows,
 )
@@ -86,6 +87,7 @@ def catalog(repo: pathlib.Path = REPO) -> dict:
         "goals": list(site_card.GOALS),
         "power_modes": list(factory_run.POWER_MODES),
         "fluid_rounding_units": list(FLUID_ROUNDING_VARIANTS),
+        "node_purity_settings": list(NODE_PURITY_SETTINGS),   # reframe A22
     }
 
 
@@ -95,7 +97,7 @@ def tier_milestones(repo: pathlib.Path, tier: int) -> list[str]:
 
 
 def generators_owned(repo: pathlib.Path, pt: dict) -> list[dict]:
-    """`pt` is a playthrough object as in run-inputs/1 and factory-inputs/1."""
+    """`pt` is a playthrough object as in run-inputs/2 and factory-inputs/2."""
     state = playthrough(repo, through_tier=pt["through_tier"], milestones=pt["milestones"],
                         research=pt["research"], alternates=pt["alternates"])
     return [{"generator_class": c, "obtained_with": name, "tier": tier}

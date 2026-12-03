@@ -3,8 +3,11 @@
 - Status: **current.** This file is corrected in place when the architecture
   changes. Decision records stay immutable and are amended forward; this
   document says which of them govern.
-- Adopted: site-planner reframe Amendments 15–18 (decided by Greg, 2026-11-17).
-- Last revised: 2026-11-18 (reframe A20: the planner page and `run-inputs/1`).
+- Adopted: site-planner reframe Amendments 15–18 (decided by Greg, 2026-11-17);
+  A21, physical factory engineering (Greg, 2026-12-01); A22, the node-purity
+  setting as a scenario key (Greg, 2026-12-03).
+- Last revised: 2026-12-03 (reframe A22: the node-purity setting as a scenario
+  key; factory-inputs/2, run-inputs/2, portfolio-inputs/3).
 - Scope: the whole repository. `planning_data/ARCHITECTURE.md` covers the data
   layout only.
 
@@ -40,8 +43,15 @@ What the tool never does (unchanged from the reframe):
 - invent a target or a product mix that was not declared;
 - duplicate the canonical game data or the solver.
 
-Physical factory layout and SFMD import are **not adopted**. The Nov-10
-factory-design specification is archived as a proposal.
+**Physical factory engineering** (reframe A21) extends the factory planner.
+It is not a fourth track. It turns an authoritative production plan and the
+versioned world into complexes of construction modules placed on terrain,
+with factory-scale logistics corridors, and refines placement and corridors
+together. It consumes production and never recalculates it. It evaluates
+alternatives and never picks a factory style. Its records can be reused by
+the run and portfolio tracks. SFMD import is an optional future adapter onto
+the same input record (A21.7). The Nov-10 factory-design specification stays
+archived as a proposal.
 
 ---
 
@@ -60,6 +70,9 @@ CORE           tools/production_adapter
                  lp_backend  solve (demand) / solve_district / solve_portfolio (supply), HiGHS
                  analysis    recipe-set comparison
 ORACLE         tools/busmodel         independent re-derivation; imports no realization internals
+PHYSICAL       tools/physical_factory_tool   grouping, modules, floors, placement,
+               corridors, joint refinement (A21): imports build_surface_tool only;
+               production arrives as data (physical-inputs/1)
 WORLD          planning_data/world + spatial tools (route, build_surface, corridor,
                multisurface, world_viewer): no production imports
 ```
@@ -78,6 +91,9 @@ design is wrong, not the test:
   into `game/reference` (`tests/test_one_loader.py`, R1). Two exceptions,
   with reasons, are listed in §7.
 - A joint above several packages goes at `tools/` root, never inside one.
+- physical_factory_tool → stdlib, numpy, scipy, `build_surface_tool` only.
+  Nothing below `tools/physical_factory_run.py` imports it
+  (`tests/test_physical_factory_import_boundary.py`, A21).
 
 **Reading vs meaning.** `gamedata` reads tables into typed rows and does not
 interpret them. Progression meaning (what a tier grants, what the pool holds,
@@ -96,6 +112,7 @@ module is not built yet.
 |---|---|---|
 | Item, recipe, building identity | `gamedata` | resource_authority (carried, A15.4) |
 | R / P / E transforms, rounding | `scenario.Scenario` | demand §3.2.4–3.2.5, A2, A5, A6; reframe A7 |
+| Node-purity setting (advanced game setting: all pure, mostly pure, default, average, mostly impure, all impure) | `scenario.Scenario.node_purity` / `socket_purity`, applied to a site's extracted sockets by `site_card.under_scenario` in `factory_run`, `portfolio_run` and `neighborhoods` (A22.8); resource nodes only, shifts stop at the ends, wells and geysers unaffected (Greg, A22.7) | reframe **A21.10**, **A22**, **A22.6**, **A22.7** |
 | Sub-1× floor | `scenario` | A15.2 (B4): solids fixed at 1 (`SOLID_INPUT_FLOOR`, R4); fluid floor declared (`fluid_input_floor`), open until the 0.25× Plastic read |
 | Recipe set at a tier | `progression.unlocks.at_tier` | LP §18 rule (carried) |
 | Availability from milestones owned | `progression.availability` (R5); grant joins shared with `at_tier` (`unlocks.recipe_grants`, `extractors_open`, `generators_open`) | A15.2 (Q2) |
@@ -114,6 +131,11 @@ module is not built yet.
 | PA pacing (bill ÷ T) | `progression.schedule` | carried as implementation, demand-side only |
 | Storage-priority banks, PA duration | `progression.timeline` (R8): FILLING then FULL segments, smart or standard splitter, container options by unlock | A15.2 (B3, Q6) |
 | Recipe expansion to quantities | `demand_expansion` (tier-blind, primary outputs): whole-run quantity totals | demand A1–A4; kept for whole-run totals, A19.1 |
+| Plan → physical flows (which producer feeds which consumer) | `physical_factory_run.inputs_from_plan`, declared `flow_allocation` (`proportional`) | reframe **A21.3** |
+| Building recipe owned (Blueprint Designer) | `progression.availability.building_recipe_owned` | A21.3 |
+| Module-scale footprints on terrain | `build_surface_tool.module_footprints` | A21.3, A21.4 |
+| Construction modules (capacity, footprint, status) | `planning/model/construction/construction_modules.csv` via `physical_factory_tool.modules` | A21.2, A21.4 |
+| Grouping, floors, placement, corridor reservations, joint refinement | `physical_factory_tool` (weights in `analysis/policies/physical_factory_v1.json`) | A21.4, A21.5 |
 
 ---
 
@@ -121,15 +143,18 @@ module is not built yet.
 
 | Record | Producer | Status |
 |---|---|---|
-| `portfolio-inputs/2` | picker, `portfolio_run --inputs` | current (`/1` refused by name, reframe A11.3). Scenario keys pinned (`SCENARIO_KEYS_V2`); `input_amount_floor` null or 1 only (R4) |
-| `portfolio-plan/1` | `portfolio_run --export`, worker | current; its echoed scenario gained `fluid_input_floor` (additive, R4) |
-| `neighborhoods/1` | `neighborhoods.py` | current |
+| `portfolio-inputs/3` | picker, `portfolio_run --inputs` | current (A22): /2 plus `scenario.node_purity`; `/1` and `/2` refused by name. Scenario keys pinned (`SCENARIO_KEYS_V3`); `input_amount_floor` null or 1 only (R4) |
+| `portfolio-plan/1` | `portfolio_run --export`, worker | current; its echoed scenario gained `fluid_input_floor` (additive, R4) and `node_purity` (additive, A22) |
+| `neighborhoods/2` | `neighborhoods.py` (`--node-purity` required), the picker's recompute | current (A22.8): /1 plus the declared `node_purity` and each socket's `configured_purity`; purity counts and the dedupe order follow the setting; `/1` refused by name by the pages |
 | `district-plan/1` | `district_run.py` | deprecated with its CLI; no consumer in the repo |
-| `factory-inputs/1` | hand-written, or the run planner (R9) | current (R7): every key required, unknown keys refused; `power_statistic`, `fuel_byproducts`, `standing_generators`, `generation_mix` and `power_from_site` declared |
-| `factory-plan/1` | `factory_run.py --export`, worker | current (R7): echoes its inputs; per-socket marks, lanes, power by the draw |
-| `run-inputs/1` | `planner.html`, hand-written | current (A20): every key required, unknown keys refused (`run_plan.run_inputs`); playthrough and scenario shaped as in `factory-inputs/1` |
+| `factory-inputs/2` | hand-written, or the run planner (R9) | current (A22: /1 plus `scenario.node_purity`; /1 refused by name). R7: every key required, unknown keys refused; `power_statistic`, `fuel_byproducts`, `standing_generators`, `generation_mix` and `power_from_site` declared |
+| `factory-plan/1` | `factory_run.py --export`, worker | current (R7): echoes its inputs (so `factory-inputs/2`'s scenario, A22); per-socket marks, lanes, power by the draw |
+| `run-inputs/2` | `planner.html`, hand-written | current (A22: /1 plus `scenario.node_purity`; /1 refused by name). A20: every key required, unknown keys refused (`run_plan.run_inputs`); playthrough and scenario shaped as in `factory-inputs/2` |
 | `run-plan/1` | `run_plan.py --export`, worker | current (R9): horizon, one-machine ceiling, parts, blocked parts with their unlocks, plan, power diagnostic |
 | `planner-catalog/1` | `planner_catalog.catalog`, worker | current (A20): the planner page's choices and names; read only by the page |
+| `physical-declarations/1` | hand-written | current (A21): grid, region, world extract, flow allocation, lanes per foundation, grouping, locks, policy, library |
+| `physical-inputs/1` | `physical_factory_run.inputs_from_plan`, hand-written, future external adapters | current (A21): every key required, unknown keys refused; processes in whole machines, flows per declared state |
+| `physical-plan/1` | `physical_factory_run.py --export` | current (A21): incumbent (one `candidate_id` on every row), metrics, alternatives, move log, checks, `unverified` list |
 
 Breaking changes bump the major version. Older versions are refused by name or
 migrated explicitly, never read as something else.
@@ -144,6 +169,7 @@ migrated explicitly, never read as something else.
 | `factory_run.py` | factory planner (supply side) | current (R7) |
 | `run_plan.py` | run planner (demand side) | current (R9) |
 | `site_planner_web/planner.html`, `planner_catalog.py` | run and factory tracks in the browser (tabs: Playthrough, Run, Hand-off, Factory) | current (A20) |
+| `physical_factory_run.py` | factory planner, physical engineering (A21) | current |
 | `production_cli.py` | core inspection (tiers, solve, compare) | current |
 | `demand_expansion_cli.py` (+ Netlify viewer, `netlify.toml`) | quantity datasets | current |
 | `phase_run.py` | demand-side phase pacing (goal-paced T) | **deprecated** (A15.3). Ideas ported into the run planner. Library pieces `goal_run`, `schedule`, `stock` stay in use |
@@ -174,6 +200,14 @@ Current, in force:
     the power-site check, ledger retired, `demand_expansion` kept for whole-run totals);
   - **A20** (2026-11-18: the planner page, tabs; `run-inputs/1`; milestones as a
     checklist with the tier as a button; the hand-off's site from the neighborhood export, as a start, A20.6);
+  - **A21** (2026-12-01: physical factory engineering, extending the factory
+    planner; A21.2 is Greg's, A21.3 is Claude's reading; A21.10 node purity is scenario);
+  - **A22** (2026-12-03: the node-purity setting as a scenario key, its six values
+    in A22.6; new record versions; A22.7 shifts stop at the ends, wells and geysers
+    unaffected; A22.8 neighborhoods follow it, `neighborhoods/2`);
+  - **A23** (2026-12-03: physical-engine corrections from the PR #17 review;
+    gap crossings reserved, so the Dune figures move by one edge per gap
+    connection);
   - A12: only Greg's stated facts in A12.2; A12.3 is a proposal.
 - `demand_expansion_scope_and_site_capacity.md`: A5 and A6 (in-game reads,
   post-reframe).
@@ -217,7 +251,10 @@ Everything else under `docs/decisions/`, `docs/plans/` and `docs/product/` is
   recommendation adopted by Greg).
 - Scanned-but-unclaimed hard-drive offers and pool odds (A15.2 B5): deferred.
 - Storage withdrawals: ignored (A16.1).
-- Physical layout, SFMD import, cross-district opportunity cost: deferred.
+- Physical engineering (A21.9): the objective profile, in-game module
+  geometry, the handoff PNGs, and which factory type comes next.
+- Node purity: a scenario key since A22 (Greg, 2026-12-03, option A; six values,
+  A22.6; resource nodes only, A22.7; neighborhoods follow it, A22.8).
 - **Fixed 2026-11-17 (decided by Greg):** `solve_portfolio` with a declared
   `target_scale` (reframe A13) and bill units of 5 or more came back Infeasible from
   its fourth stage. HiGHS presolve was rejecting a pinned stage that is feasible by

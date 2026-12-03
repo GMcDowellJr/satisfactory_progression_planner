@@ -51,6 +51,23 @@ _ML_PER_M3 = 1000
 SOLID_INPUT_FLOOR = 1
 
 
+#: Purity levels, lowest first (extraction_rates.csv `purity`).
+PURITY_LEVELS = ("impure", "normal", "pure")
+#: The game's advanced node-purity setting, as Greg stated it 2026-12-03
+#: (reframe A22.6): all pure; mostly pure (every node up one level); default;
+#: average (every node normal); mostly impure (every node down one level); all
+#: impure. Each maps a configured purity to the one the node yields at. A
+#: level shift stops at the ends: "up one" from pure stays pure, "down one"
+#: from impure stays impure (decided by Greg, 2026-12-03; A22.7).
+NODE_PURITY_SETTINGS = ("all_pure", "mostly_pure", "default", "average", "mostly_impure", "all_impure")
+_SHIFT = {"mostly_pure": 1, "mostly_impure": -1}
+_FIXED = {"all_pure": "pure", "average": "normal", "all_impure": "impure"}
+#: The one socket kind the setting covers. Resource-well satellites and
+#: geysers keep their configured purity under every setting (decided by Greg,
+#: 2026-12-03; A22.7).
+SETTING_KINDS = ("resource_node",)
+
+
 class FluidFloorUndeclared(ValueError):
     """Below 1x the fluid floor's unit is unobserved (demand A5.2), so it is declared."""
 
@@ -107,6 +124,16 @@ class Scenario:
         figure computed under it is unchanged. 0 (solids allowed to reach zero)
         contradicts A5.1 and any other value never had a reading; both are
         refused by name. New callers declare `fluid_input_floor`.
+    node_purity
+        The game's advanced node-purity setting, one of NODE_PURITY_SETTINGS.
+        A scenario setting like R/P/E, not world data (Greg, 2026-12-01,
+        reframe A21.10; a scenario key in A22, its six values A22.6):
+        canonical and configured purities stay as extracted, and
+        `socket_purity` applies the setting where a socket's purity becomes an
+        extraction rate. "default" leaves every purity as the world
+        configuration assigns it. Not part of `is_canonical`, which is about
+        recipe, power and Project Assembly values; purity never touches a
+        recipe.
     """
 
     recipe_input_multiplier: float = 1.0
@@ -115,8 +142,11 @@ class Scenario:
     input_amount_floor: float | None = None
     fluid_rounding_unit: str | None = FLUID_ROUNDING_UNIT
     fluid_input_floor: float | None = None
+    node_purity: str = "default"
 
     def __post_init__(self) -> None:
+        if self.node_purity not in NODE_PURITY_SETTINGS:
+            raise ValueError(f"node_purity must be one of {NODE_PURITY_SETTINGS}, got {self.node_purity!r}")
         if self.fluid_rounding_unit not in FLUID_ROUNDING_VARIANTS:
             raise ValueError(
                 f"fluid_rounding_unit must be one of {FLUID_ROUNDING_VARIANTS}, "
@@ -213,6 +243,24 @@ class Scenario:
                 scaled = floor
         return float(scaled)
 
+    def socket_purity(self, socket_id: str, source_kind: str, purity: str) -> str:
+        """The purity an EXTRACTED socket yields at under this scenario (A22).
+
+        "default", and any kind but a resource node: the purity the world
+        configuration assigns. Wells and geysers are not affected by the
+        setting (Greg, 2026-12-03; A22.7). A resource node under any other
+        setting: the setting's mapping (fixed level, or one level up or down,
+        stopping at the ends, A22.7).
+        """
+        if self.node_purity == "default" or source_kind not in SETTING_KINDS:
+            return purity
+        if purity not in PURITY_LEVELS:
+            raise ValueError(f"{socket_id}: unknown purity {purity!r}")
+        if self.node_purity in _FIXED:
+            return _FIXED[self.node_purity]
+        k = PURITY_LEVELS.index(purity) + _SHIFT[self.node_purity]
+        return PURITY_LEVELS[max(0, min(len(PURITY_LEVELS) - 1, k))]
+
     def apply_output_rate(self, rate_per_min: float) -> float:
         """Identity. Present so callers never have to remember the asymmetry."""
         return rate_per_min
@@ -250,6 +298,9 @@ class Scenario:
 
     def canonical(self) -> "Scenario":
         """The unmodified scenario, for computing `PowerReport.canonical_mw`."""
+        # node_purity is dropped with the rest: this serves
+        # PowerReport.canonical_mw, the machines' draw at 1x, which purity
+        # never changes.
         return Scenario(fluid_rounding_unit=self.fluid_rounding_unit)
 
 

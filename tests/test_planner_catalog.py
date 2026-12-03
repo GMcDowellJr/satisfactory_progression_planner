@@ -47,6 +47,8 @@ def test_the_vocabularies_are_their_owners(cat):
     assert cat["goals"] == list(_module("site_card").GOALS)
     assert cat["power_modes"] == list(_module("factory_run").POWER_MODES)
     assert cat["fluid_rounding_units"] == list(FLUID_ROUNDING_VARIANTS)
+    from production_adapter.scenario import NODE_PURITY_SETTINGS
+    assert cat["node_purity_settings"] == list(NODE_PURITY_SETTINGS)
 
 
 def test_every_milestone_research_and_alternate_is_offered(cat):

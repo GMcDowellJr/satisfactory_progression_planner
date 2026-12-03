@@ -40,12 +40,12 @@ F = _module("factory_run")
 
 def _doc(*, tier=3, milestones=(), sockets=ROCKY_A, mix=MIX, target=None, mode="report_need"):
     return {
-        "schema": "factory-inputs/1", "world_config_id": "default_502094",
+        "schema": "factory-inputs/2", "world_config_id": "default_502094",
         "playthrough": {"through_tier": tier, "milestones": list(milestones), "research": [],
                         "alternates": []},
         "scenario": {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
                      "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-                     "fluid_rounding_unit": "mL"},
+                     "fluid_rounding_unit": "mL", "node_purity": "default"},
         "site": {"label": "rocky", "socket_ids": list(sockets), "supply": [], "pumps_water": False},
         "goal_mix": [{"item_id": i, "units": 1} for i in mix],
         "goal": "balanced", "power_mode": mode, "power_statistic": "mean",
@@ -144,7 +144,7 @@ def test_a_well_satellite_takes_the_well_extractor_not_the_oil_pump():
 def test_the_record_echoes_its_inputs_and_states_its_reading(tier3):
     rec = json.loads(json.dumps(F.record(tier3), default=str))
     assert rec["schema"] == "factory-plan/1"
-    assert rec["inputs"]["schema"] == "factory-inputs/1"
+    assert rec["inputs"]["schema"] == "factory-inputs/2"
     assert len(rec["sockets"]) == len(tier3.sockets)
     assert any("the solve's own" in w for w in rec["warnings"])
 

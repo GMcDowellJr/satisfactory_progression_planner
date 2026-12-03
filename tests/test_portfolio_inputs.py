@@ -1,4 +1,5 @@
-"""tools/portfolio_run.py inputs: the portfolio-inputs/2 document (/1 plus
+"""tools/portfolio_run.py inputs: the portfolio-inputs/3 document (/3 is /2 plus
+scenario.node_purity, reframe A22; /2 was /1 plus
 power_mode, site planner A11, Greg 2026-10-23 16:30), and the report_need run.
 
 The picker (handoff 2026-10-23 14:48, action 2) hands a run to portfolio_run
@@ -53,11 +54,11 @@ def _rocky(grid_mw: float, power_mode: str = "grid") -> dict:
     """A starter run of district A. Tier 2, bill PA phase 1 + milestones of
     tiers 1-2 are the TEST's declarations (placeholders, not Greg's)."""
     return {
-        "schema": "portfolio-inputs/2", "world_config_id": "default_502094", "tier": 2,
+        "schema": "portfolio-inputs/3", "world_config_id": "default_502094", "tier": 2,
         "declared_recipes": [], "scenario": {
             "recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
             "project_assembly_requirement_multiplier": 1.0, "input_amount_floor": None,
-            "fluid_rounding_unit": "mL"},
+            "fluid_rounding_unit": "mL", "node_purity": "default"},
         "goal": "balanced", "bill": {"phases": [1], "tiers": [1, 2]}, "extraction_clock": 1.0,
         "extractors": copy.deepcopy(MINER), "power_mode": power_mode, "grid_mw": grid_mw, "spare_mw": 0.0,
         "sites": [{"label": "rocky_start", "socket_ids": list(ROCKY_A), "pumps_water": False,
@@ -138,8 +139,18 @@ def test_unknown_keys_and_schema_are_refused():
     with pytest.raises(portfolio_run.PortfolioRunError, match="not known \\['radius_m'\\]"):
         portfolio_run.run_inputs(doc)
     doc = _rocky(60.0)
-    doc["schema"] = "portfolio-inputs/3"
+    doc["schema"] = "portfolio-inputs/4"
     with pytest.raises(portfolio_run.PortfolioRunError, match="schema"):
+        portfolio_run.run_inputs(doc)
+
+
+def test_a_portfolio_inputs_2_document_is_refused_by_name():
+    """Reframe A22 (Greg, 2026-12-03): /3 adds scenario.node_purity. A /2
+    file is not read as "default" purity by default; it says what to add."""
+    doc = _rocky(60.0)
+    doc["schema"] = "portfolio-inputs/2"
+    del doc["scenario"]["node_purity"]
+    with pytest.raises(portfolio_run.PortfolioRunError, match="no scenario.node_purity \\(reframe A22\\)"):
         portfolio_run.run_inputs(doc)
 
 

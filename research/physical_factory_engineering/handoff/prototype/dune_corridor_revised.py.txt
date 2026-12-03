@@ -1,0 +1,111 @@
+from pathlib import Path
+import numpy as np,pandas as pd,math,re,heapq,collections,json
+from scipy.spatial.distance import cdist
+from scipy.ndimage import distance_transform_edt
+P=Path('/mnt/data');exec((P/'dune_assign.py').read_text().split('best=None;results=[];start=time.time()')[0])
+D=pd.read_csv(P/'dune_flexible_mixed.csv').query('machines>0').reset_index(drop=True);names=list(D.complex);ix={n:i for i,n in enumerate(names)};N=len(names);mods=D.module_floors.to_numpy()
+F=pd.read_csv(P/'dune_flexible_mixed_links.csv');F=F[(~F.destination_complex.str.endswith('depot'))&(F.source_complex!=F.destination_complex)]; ing=pd.read_csv(P/'dune_flow_links.csv').query("kind=='ingress'")
+flows=[(r.source,r.destination,ix[r.source_complex],ix[r.destination_complex],r.peak_items_min,False) for r in F.itertuples()]
+for r in ing.itertuples():flows.append((r.source,r.destination,np.array(list(map(float,re.search(r'\((\d+), (\d+)\)',r.source).groups()))),ix[r.destination],r.peak_items_min,True))
+W=np.zeros((N,N));anc=[[] for _ in names]
+for a,b,i,j,q,raw in flows:
+ if raw:anc[j].append((i,q))
+ else:W[i,j]+=q;W[j,i]+=q
+orig=np.array([[(r.east_m-X0)/8,(r.north_m-Y0)/8,r.east_F,r.north_F,r.platform_top_m,r.relief_m,r.mean_support_m,r.max_support_m] for r in D.itertuples()]);fc=pd.read_csv(P/'dune_floor_comparison.csv');ic={(ix[r.complex],r.columns):r.total_index for r in fc.itertuples()}
+nodebad=np.zeros(z.shape,bool)
+for n in nodes:nodebad|=(xx-n['x'])**2+(yy-n['y'])**2<=16**2
+walk=sw(np.isfinite(z)&~nodebad,(9,9))[::8,::8].all(axis=(-1,-2));soft=sw((prov!=1)|(water>0),(9,9))[::8,::8].mean(axis=(-1,-2))
+def strip(a,b,k,o):
+ dx=b[0]-a[0];dy=b[1]-a[1];return {(p[0]-dy*j,p[1]+dx*j) for p in (a,b) for j in range(o,o+k)}
+def opts(a,b,k,free):return [s for s in [strip(a,b,k,o) for o in range(1-k,1)] if all(0<=x<nx and 0<=y<ny and free[y,x] for x,y in s)]
+def sc(s,k):return .4*max(0,max(hi[y,x] for x,y in s)-min(lo[y,x] for x,y in s)-{1:100,2:12,3:8}[k])+.6*sum(soft[y,x] for x,y in s)
+reserve=np.zeros_like(walk);old=pd.read_csv(P/'dune_lane_segments.csv').query("classification=='primary'")
+for r in old.itertuples():
+ a=((r.east1-X0)//8,(r.north1-Y0)//8);b=((r.east2-X0)//8,(r.north2-Y0)//8);k=math.ceil(r.reserved_belt_slots/3);ss=opts(a,b,k,walk)
+ if ss:
+  for x,y in min(ss,key=lambda s:sc(s,k)+.1*sum(not reserve[y,x] for x,y in s)):reserve[y,x]=1
+print('reserved',reserve.sum(),flush=True)
+cs=[];dist=distance_transform_edt(~reserve)
+for i in range(N):
+ c=candidates(5,6) if mods[i]==0 else np.concatenate([candidates(4,4*b) for b in range(1,min(3,mods[i])+1) if math.ceil(mods[i]/b)<=8]);c=c[c[:,5]<=8.00001];c=c[[not reserve[int(y):int(y+h),int(x):int(x+w)].any() for x,y,w,h,*_ in c]];near=np.array([dist[max(0,int(y)-1):int(y+h)+1,max(0,int(x)-1):int(x+w)+1].min() for x,y,w,h,*_ in c]);cols=np.maximum(1,c[:,2]*c[:,3]/16).astype(int);heights=np.ceil(mods[i]/cols);l=3*c[:,6]+2*np.maximum(c[:,5]-4,0)+8*np.maximum(c[:,5]-6,0)+.22*c[:,2]*c[:,3]+.65*np.maximum(heights-2,0)**2+near*(1.5+W[i].sum()/270*.8)+np.array([ic.get((i,b),0)/2000 for b in cols]);cs.append((c,l))
+center=lambda p:p[:,:2]+p[:,2:4]/2
+def solve(seed,warm=False):
+ rng=np.random.default_rng(seed);p=np.full((N,8),np.nan)
+ if warm:
+  for i in range(N):
+   c,l=cs[i];j=np.flatnonzero((c[:,:4]==orig[i,:4]).all(1));
+   if len(j):p[i]=c[j[0]]
+ for sweep in range(7):
+  order=sorted(range(N),key=lambda i:-mods[i]*(1+rng.uniform(-.5,.5))) if sweep==0 else rng.permutation(N)
+  for i in order:
+   c,l=cs[i];ok=feasible(c,[(None,v) for j,v in enumerate(p) if j!=i and np.isfinite(v[0])]);c,l=c[ok],l[ok];xy=center(c);v=l.copy();
+   if warm:v+=.9*np.abs(xy-center(orig[i:i+1])[0]).sum(1)
+   js=np.where((W[i]>0)&np.isfinite(p[:,0]))[0]
+   if len(js):
+    d=cdist(xy,center(p[js]),'cityblock');v+=d@(W[i,js]/270+.25)+(np.maximum(d-15,0)**2/25)@(W[i,js]/1080+.05)
+   for a,q in anc[i]:v+=np.abs(xy-(a-[X0,Y0])/8).sum(1)*(q/270+.25)*3
+   if len(c):p[i]=c[np.argmin(v+rng.exponential(2 if sweep<3 else .1,len(c)))]
+  if not np.isfinite(p).all():return None
+ return p
+
+def network(p):
+ occ=np.zeros_like(walk)
+ for x,y,w,h,*_ in p.astype(int):occ[y:y+h,x:x+w]=1
+ free=walk&~occ;loads=collections.defaultdict(int);widths={};paths=[];foot=set();cache={}
+ def boundary(i):
+  x,y,w,h=p[i,:4].astype(int);return [(a,b) for a,b in [(x-1,j) for j in range(y,y+h)]+[(x+w,j) for j in range(y,y+h)]+[(j,y-1) for j in range(x,x+w)]+[(j,y+h) for j in range(x,x+w)] if 0<=a<nx and 0<=b<ny and free[b,a]]
+ def rawport(a):
+  yy,xx=np.where(free);dd=(X0+xx*8+4-a[0])**2+(Y0+yy*8+4-a[1])**2;return [(int(xx[i]),int(yy[i])) for i in np.argsort(dd)[:4]]
+ for s,t,i,j,q,raw in sorted(flows,key=lambda f:-f[4]):
+  starts=rawport(i) if raw else boundary(i);ends=set(boundary(j));d={a:0 for a in starts};prev={};heap=[(0,a) for a in starts];heapq.heapify(heap);slots=math.ceil(q/270);found=None;choices={}
+  while heap:
+   v,a=heapq.heappop(heap)
+   if v!=d[a]:continue
+   if a in ends:found=a;break
+   x,y=a
+   for b in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+    if not(0<=b[0]<nx and 0<=b[1]<ny and free[b[1],b[0]]):continue
+    key=tuple(sorted((a,b)));k=math.ceil((loads.get(key,0)+slots)/3)
+    if k>3:continue
+    if (key,k) not in cache:cache[key,k]=[(ss,sc(ss,k)) for ss in opts(*key,k,free)]
+    if not cache[key,k]:continue
+    ss,pen=min(cache[key,k],key=lambda v:v[1]+.12*len(v[0]-foot));choices[key]=ss
+    step=(.48 if loads.get(key,0) else .8 if reserve[y,x] else 1)+.08*abs(mean[y,x]-mean[b[1],b[0]])+pen+.12*len(ss-foot);nv=v+step
+    if nv<d.get(b,1e99):d[b]=nv;prev[b]=a;heapq.heappush(heap,(nv,b))
+  path=[]
+  if found is not None:
+   path=[found]
+   while path[-1] in prev:path.append(prev[path[-1]])
+   path.reverse()
+   for a,b in zip(path,path[1:]):
+    key=tuple(sorted((a,b)));loads[key]+=slots;widths[key]=choices[key];foot.update(choices[key])
+  paths.append((s,t,q,raw,path))
+ return loads,widths,paths,set().union(*widths.values())
+def metrics(p,net):
+ loads,widths,paths,foot=net;return dict(failed=sum(not path for s,t,q,raw,path in paths),internal=sum(q*(len(path)-1)*8 for s,t,q,raw,path in paths if path and not raw),ingress=sum(q*(len(path)-1)*8 for s,t,q,raw,path in paths if path and raw),length=8*len(loads),primary=8*sum(v>=3 for v in loads.values()),wide=8*sum(v>=4 for v in loads.values()),max_slots=max(loads.values()),corridor_tiles=len(foot),production_F=int(np.prod(p[:,2:4],axis=1).sum()),mean_support=float(np.average(p[:,6],weights=np.prod(p[:,2:4],axis=1))),max_relief=float(p[:,5].max()),floor_index=sum(ic.get((i,int(p[i,2]*p[i,3]/16)),0) for i in range(N)))
+results=[]
+for label,p in [('baseline',orig),('reserved',solve(11)),('reserved_alt',solve(33)),('warm_reserved',solve(61,True)),('warm_reserved_alt',solve(93,True))]:
+ if p is None:continue
+ net=network(p);m=metrics(p,net);print(label,m,flush=True);results.append((label,p,net,m))
+best=min(results,key=lambda r:(r[3]['failed'],r[3]['internal']+2*r[3]['ingress']+r[3]['floor_index']+300*r[3]['corridor_tiles']));label,p,net,m=best;print('selected',label,flush=True)
+# retain best relocated candidate for comparison even if baseline wins
+relocated=min(results[1:],key=lambda r:(r[3]['failed'],r[3]['internal']+2*r[3]['ingress']+r[3]['floor_index']+300*r[3]['corridor_tiles']))
+label,p,net,m=relocated;print('best relocation',label,flush=True)
+pd.DataFrame([dict(variant=a,**d) for a,b,c,d in results]).to_csv(P/'dune_revised_metrics.csv',index=False)
+rows=[]
+for i,r in enumerate(D.itertuples()):
+ x,y,w,h,top,rel,sup,mx=p[i];cols=int(w*h/16) if mods[i] else 0;rows.append(dict(complex=r.complex,contents=r.contents,machines=r.machines,east_m=int(X0+x*8),north_m=int(Y0+y*8),east_F=int(w),north_F=int(h),columns=cols,max_floors=math.ceil(mods[i]/cols) if cols else 1,platform_top_m=top,relief_m=round(rel,2),mean_support_m=round(sup,2)))
+pd.DataFrame(rows).to_csv(P/'dune_revised_towers.csv',index=False);loads,widths,paths,foot=net
+pd.DataFrame([dict(east1=X0+a[0]*8+4,north1=Y0+a[1]*8+4,east2=X0+b[0]*8+4,north2=Y0+b[1]*8+4,slots=v,width_F=math.ceil(v/3),strip_tiles=json.dumps(sorted(widths[a,b]),default=int)) for (a,b),v in loads.items()]).to_csv(P/'dune_revised_lanes.csv',index=False)
+pd.DataFrame([dict(source=s,destination=t,items_min=q,raw=raw,access=bool(path),corridor_m=(len(path)-1)*8 if path else None) for s,t,q,raw,path in paths]).to_csv(P/'dune_revised_connections.csv',index=False)
+fig,axs=plt.subplots(1,2,figsize=(15,10),layout='constrained')
+for ax,(lab,pp,nn,mm) in zip(axs,[results[0],relocated]):
+ ll,ww,pa,ff=nn;ax.imshow(z,extent=[X0,X1,Y0,Y1],origin='lower',cmap='terrain',vmin=20,vmax=75,alpha=.46);ax.contour(np.arange(X0,X1+1),np.arange(Y0,Y1+1),z,levels=np.arange(20,100,5),colors='#675940',linewidths=.35,alpha=.5)
+ for x,y in ff:ax.add_patch(Rectangle((X0+x*8,Y0+y*8),8,8,fc='#d39d61',ec='none',alpha=.35,zorder=2))
+ for (a,b),v in ll.items():ax.plot([X0+a[0]*8+4,X0+b[0]*8+4],[Y0+a[1]*8+4,Y0+b[1]*8+4],c='#a74b24' if v>=3 else '#376b92',lw=1+math.ceil(v/3),zorder=3)
+ for i,(x,y,w,h,*_) in enumerate(pp):
+  ax.add_patch(Rectangle((X0+x*8,Y0+y*8),w*8,h*8,fc='#c4b1df' if ';' in D.iloc[i].contents else '#c3d9ed',ec='#333',zorder=4));ax.text(X0+(x+w/2)*8,Y0+(y+h/2)*8,names[i],ha='center',va='center',fontsize=7,zorder=5)
+ for n in nodes:
+  if n['r'] in ['OreIron','OreCopper','Stone','Coal']:ax.scatter(n['x'],n['y'],s=30,c={'OreIron':'#e85a38','OreCopper':'#da922f','Stone':'#dddcd3','Coal':'#222222'}[n['r']],edgecolors='white',zorder=5)
+ ax.set(xlim=(3540,4100),ylim=(2140,2750),aspect='equal',xlabel='East (m)',ylabel='North (m)',title=f'{lab} | {mm["failed"]} unserved | {mm["length"]} m corridors')
+fig.savefig(P/'dune_revised_corridors.png',dpi=160);plt.close(fig)

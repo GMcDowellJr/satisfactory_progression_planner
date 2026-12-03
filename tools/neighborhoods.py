@@ -42,7 +42,16 @@ Purity weights for "most_types_first" are the purity multipliers of
 extraction_rates.csv (through gamedata.load_logistics); a purity with two
 multipliers across extractors is refused rather than one picked.
 
-    uv run python tools/neighborhoods.py --radius 350 --min-nodes 2 \\
+Node purity follows the game's node-purity setting (decided by Greg,
+2026-12-03; reframe A22.8). The setting is DECLARED with every export
+(`node_purity`, never defaulted) and applied by `Scenario.socket_purity`
+through `site_card.under_scenario`, as the factory and portfolio runs apply
+it. So it moves both the reported `purity_counts` and, through the purity
+weights of "most_types_first", which near-duplicates survive dedupe. Only
+resource nodes follow it; wells and geysers keep their purity (A22.7). The
+export lists each socket's effective `purity` and its `configured_purity`.
+
+    uv run python tools/neighborhoods.py --node-purity default --radius 350 --min-nodes 2 \\
         --include resource_node:Desc_OreIron_C ... \\
         --dedupe-jaccard 0.78 --dedupe-seed-m 175 --dedupe-order most_types_first \\
         --export neighborhoods.json
@@ -66,11 +75,14 @@ if str(REPO / "tools") not in sys.path:
 
 from production_adapter import load  # noqa: E402
 from production_adapter.gamedata import load_logistics  # noqa: E402
+from production_adapter.scenario import NODE_PURITY_SETTINGS, Scenario  # noqa: E402
 
 import site_card  # noqa: E402
 
-#: the export's schema tag; a client checks it before reading
-EXPORT_SCHEMA = "neighborhoods/1"
+#: the export's schema tag; a client checks it before reading. /2 (reframe
+#: A22.8) adds the declared `node_purity` and each socket's `configured_purity`;
+#: a /1 export is refused by name by its readers.
+EXPORT_SCHEMA = "neighborhoods/2"
 #: what a neighborhood is NOT (v0.20's limitations, kept)
 NOT_ASSESSED = ("terrain traversability or elevation connection", "buildable platform at the seed",
                 "exclusive ownership of sockets (neighborhoods overlap)", "water or shoreline access",
@@ -213,15 +225,18 @@ def discover(sockets: tuple[site_card.Socket, ...], policy: Policy,
 
 
 def export_doc(neighborhoods: tuple[Neighborhood, ...], policy: Policy, sockets,
-               world_config_id: str, data) -> dict:
-    """One JSON document: the declared policy, the included sockets (so a
-    picker or map needs no copy of the world files), and the neighborhoods."""
+               world_config_id: str, data, node_purity: str, configured: dict[str, str]) -> dict:
+    """One JSON document: the declared policy and node-purity setting, the
+    included sockets (so a picker or map needs no copy of the world files),
+    and the neighborhoods. `sockets` carry the purity the setting yields;
+    `configured` maps socket id to the world configuration's purity."""
     used = {sid for n in neighborhoods for sid in n.socket_ids}
     items = dict.fromkeys(s.item_id for s in sockets if s.socket_id in used)
     return {
         "schema": EXPORT_SCHEMA,
         "game_build_id": data.game_build_id,
         "world_config_id": world_config_id,
+        "node_purity": node_purity,
         "coordinates": "repository east_m = game X; north_m = -game Y (metres)",
         "policy": {
             "include": [{"source_kind": k, "item_id": i} for k, i in policy.include],
@@ -229,7 +244,8 @@ def export_doc(neighborhoods: tuple[Neighborhood, ...], policy: Policy, sockets,
             "dedupe": None if policy.dedupe is None else dataclasses.asdict(policy.dedupe),
         },
         "not_assessed": list(NOT_ASSESSED),
-        "sockets": [dataclasses.asdict(s) for s in sockets if s.socket_id in used],
+        "sockets": [{**dataclasses.asdict(s), "configured_purity": configured[s.socket_id]}
+                    for s in sockets if s.socket_id in used],
         "neighborhoods": [
             {"seed_socket_id": n.seed_socket_id, "east_m": n.east_m, "north_m": n.north_m,
              "socket_ids": list(n.socket_ids),
@@ -267,13 +283,21 @@ def policy_from_doc(doc: dict) -> Policy:
     )
 
 
-def export_for(policy_doc: dict, world_config_id: str, repo: pathlib.Path = REPO) -> dict:
-    """The neighborhoods/1 document for a policy document: what the CLI's
-    --export writes and what the picker's in-browser recompute returns."""
+def export_for(policy_doc: dict, world_config_id: str, node_purity: str,
+               repo: pathlib.Path = REPO) -> dict:
+    """The neighborhoods/2 document for a policy document under a declared
+    node-purity setting: what the CLI's --export writes and what the picker's
+    in-browser recompute returns."""
+    if node_purity not in NODE_PURITY_SETTINGS:
+        raise NeighborhoodError(f"node_purity {node_purity!r}; declare one of {list(NODE_PURITY_SETTINGS)}")
     policy = policy_from_doc(policy_doc)
-    sockets = site_card.load_sockets(repo, world_config_id)
+    world = site_card.load_sockets(repo, world_config_id)
+    configured = {s.socket_id: s.purity for s in world}
+    sockets = site_card.under_scenario(world, Scenario(node_purity=node_purity),
+                                       [s.socket_id for s in world])
     weights = purity_weights(repo) if policy.dedupe is not None else None
-    return export_doc(discover(sockets, policy, weights), policy, sockets, world_config_id, load(repo))
+    return export_doc(discover(sockets, policy, weights), policy, sockets, world_config_id, load(repo),
+                      node_purity, configured)
 
 
 def write_export(doc: dict, path: pathlib.Path) -> None:
@@ -292,6 +316,8 @@ def _include_arg(text: str) -> tuple[str, str | None]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--world", default="default_502094")
+    ap.add_argument("--node-purity", required=True, choices=NODE_PURITY_SETTINGS,
+                    help="the game's node-purity setting the counts and order follow (reframe A22.8)")
     ap.add_argument("--policy", type=pathlib.Path,
                     help="a policy JSON (an export's `policy` block) instead of the flags below; "
                          "mixing it with them is refused")
@@ -330,7 +356,7 @@ def main(argv=None) -> int:
             "dedupe": None if parts[0] is None else
             {"jaccard": parts[0], "seed_distance_m": parts[1], "order": parts[2]},
         }
-    doc = export_for(policy_doc, args.world)
+    doc = export_for(policy_doc, args.world, args.node_purity)
     found = doc["neighborhoods"]
     print(f"{len(found)} neighborhoods, {len({s for n in found for s in n['socket_ids']})} distinct sockets"
           + ("" if policy_doc["dedupe"] is None else f"; dedupe {policy_doc['dedupe']}"))

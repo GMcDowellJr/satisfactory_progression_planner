@@ -1,0 +1,21 @@
+complex,contents,machines,east_m,north_m,east_F,north_F,columns,max_floors,platform_top_m,relief_m,mean_support_m
+Iron 1,Iron 1: 3 machines / 1 modules,3,3664,2520,4,4,1,1,45.0,4.1,4.55
+Copper 1,Copper 1: 3 machines / 1 modules,3,3752,2480,4,4,1,1,49.0,7.1,3.26
+Steel 1,Steel 1: 7 machines / 3 modules,7,3944,2536,4,4,1,3,44.0,4.3,2.22
+Concrete 1,Concrete 1: 17 machines / 3 modules,17,3856,2464,4,4,1,3,46.0,6.0,4.61
+Beams 1,Beams 1: 9 machines / 3 modules,9,3848,2376,4,4,1,3,47.0,6.7,6.1
+Pipes 1,Pipes 1: 4 machines / 2 modules,4,3808,2376,4,4,1,2,45.0,4.4,3.33
+Wire 1,Wire 1: 9 machines / 2 modules,9,3672,2480,4,4,1,2,48.0,4.4,4.04
+Cable 1,Cable 1: 5 machines / 1 modules,5,3616,2456,4,4,1,1,43.0,3.0,2.81
+RIP 1,RIP 1: 11 machines / 4 modules; Plates 1: 6 machines / 2 modules; Screws RIP: 3 machines / 1 modules,20,3768,2344,4,4,1,7,50.0,5.6,3.18
+Frames 1,Frames 1: 25 machines / 9 modules; Screws Frames: 4 machines / 1 modules,29,3808,2304,4,8,2,5,49.0,5.3,4.29
+Rotors 1,Rotors 1: 12 machines / 4 modules; Sheets 1: 9 machines / 2 modules; Screws Rotors: 3 machines / 1 modules,24,3760,2408,4,8,2,4,46.0,5.5,3.7
+Stators 1,Stators 1: 15 machines / 5 modules,15,3680,2440,4,4,1,5,48.0,6.1,3.52
+Motors 1,Motors 1: 6 machines / 2 modules,6,3608,2416,4,4,1,2,46.0,3.4,2.99
+EIB 1,EIB 1: 9 machines / 3 modules,9,3904,2432,4,4,1,3,46.0,4.7,2.66
+SP 1,SP 1: 27 machines / 9 modules,27,3744,2232,8,4,2,5,43.0,1.0,0.92
+SP 2,SP 2: 23 machines / 8 modules,23,3768,2272,4,8,2,4,45.0,3.6,3.61
+VF 1,VF 1: 27 machines / 9 modules,27,3944,2440,4,8,2,5,45.0,5.1,4.73
+VF 2,VF 2: 21 machines / 7 modules,21,3848,2304,4,8,2,4,43.0,1.9,1.6
+AW 1,AW 1: 12 machines / 4 modules,12,3616,2496,4,4,1,4,47.0,4.2,2.42
+HMF,HMF: 1 machines / 0 modules,1,3928,2304,5,6,0,1,45.0,4.0,2.85

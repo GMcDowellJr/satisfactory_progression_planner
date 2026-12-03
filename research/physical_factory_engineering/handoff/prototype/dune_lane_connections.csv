@@ -1,0 +1,51 @@
+source,destination,source_complex,destination_complex,rate,raw,steps
+Steel 1,Beams 1,Steel 1,Beams 1,267.101,False,11
+"Stone (3860, 2544)",Concrete 1,"Stone (3860, 2544)",Concrete 1,254.117,True,2
+Beams 1,VF 1,Beams 1,VF 1,202.5,False,6
+Concrete 1,Beams 1,Concrete 1,Beams 1,178.067,False,2
+Beams 1,VF 2,Beams 1,VF 2,157.5,False,10
+Cable 1,AW 1,Cable 1,AW 1,150.0,False,0
+Wire 1,Cable 1,Wire 1,Cable 1,150.0,False,1
+Wire 1,Stators 1,Wire 1,Stators 1,148.0,False,0
+Copper 1,Wire 1,Copper 1,Wire 1,135.0,False,6
+Iron 1,Steel 1,Iron 1,Steel 1,131.374,False,16
+Beams 1,Beams depot,Beams 1,Beams depot,90.0,False,4
+Iron 1,Plates 1,Iron 1,RIP 1,89.41000000000001,False,17
+Steel 1,Plates 1,Steel 1,RIP 1,89.41,False,38
+Copper 1,Sheets 1,Copper 1,Rotors 1,86.66699999999999,False,0
+Pipes 1,Stators 1,Pipes 1,Stators 1,74.0,False,41
+Frames 1,VF 1,Frames 1,VF 1,67.5,False,0
+"Coal (3995, 2554)",Steel 1,"Coal (3995, 2554)",Steel 1,65.687,True,1
+"Coal (4004, 2629)",Steel 1,"Coal (4004, 2629)",Steel 1,65.687,True,7
+Pipes 1,EIB 1,Pipes 1,EIB 1,65.625,False,2
+RIP 1,Frames 1,RIP 1,Frames 1,60.938,False,1
+RIP 1,SP 1,RIP 1,SP 1,54.0,False,14
+Rotors 1,SP 1,Rotors 1,SP 1,54.0,False,21
+Frames 1,VF 2,Frames 1,VF 2,52.5,False,0
+RIP 1,SP 2,RIP 1,SP 2,46.0,False,9
+Rotors 1,SP 2,Rotors 1,SP 2,46.0,False,16
+"OreCopper (3817, 2683)",Copper 1,"OreCopper (3817, 2683)",Copper 1,44.333400000000005,True,63
+Pipes 1,Pipes depot,Pipes 1,Pipes depot,40.0,False,-1
+Concrete 1,Pipes 1,Concrete 1,Pipes 1,37.613,False,6
+Steel 1,Pipes 1,Steel 1,Pipes 1,37.613,False,10
+Concrete 1,EIB 1,Concrete 1,EIB 1,32.813,False,0
+EIB 1,EIB depot,EIB 1,EIB depot,30.0,False,0
+Frames 1,Frames depot,Frames 1,Frames depot,30.0,False,6
+Motors 1,Motors depot,Motors 1,Motors depot,30.0,False,18
+Rotors 1,Motors 1,Rotors 1,Motors 1,30.0,False,21
+Stators 1,AW 1,Stators 1,AW 1,30.0,False,7
+Stators 1,Motors 1,Stators 1,Motors 1,30.0,False,4
+Stators 1,Stators depot,Stators 1,Stators depot,24.0,False,1
+"OreIron (3749, 2599)",Copper 1,"OreIron (3749, 2599)",Copper 1,22.1667,True,15
+"OreIron (3777, 2542)",Copper 1,"OreIron (3777, 2542)",Copper 1,22.1667,True,1
+Beams 1,Screws Frames,Beams 1,Frames 1,16.40623447740478,False,14
+"OreIron (3749, 2599)",Iron 1,"OreIron (3749, 2599)",Iron 1,14.718933333333332,True,30
+"OreIron (3777, 2542)",Iron 1,"OreIron (3777, 2542)",Iron 1,14.718933333333332,True,5
+"OreCopper (3817, 2683)",Iron 1,"OreCopper (3817, 2683)",Iron 1,14.718933333333332,True,55
+Beams 1,Screws RIP,Beams 1,RIP 1,13.411448849352889,False,21
+Beams 1,Screws Rotors,Beams 1,Rotors 1,10.833316673242336,False,16
+Pipes 1,HMF,Pipes 1,HMF,8.438,False,26
+Concrete 1,HMF,Concrete 1,HMF,5.625,False,20
+EIB 1,HMF,EIB 1,HMF,2.8125,False,21
+HMF,HMF depot,HMF,HMF depot,2.8125,False,0
+Frames 1,HMF,Frames 1,HMF,1.875,False,13
