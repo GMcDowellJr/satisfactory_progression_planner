@@ -112,7 +112,7 @@ module is not built yet.
 |---|---|---|
 | Item, recipe, building identity | `gamedata` | resource_authority (carried, A15.4) |
 | R / P / E transforms, rounding | `scenario.Scenario` | demand §3.2.4–3.2.5, A2, A5, A6; reframe A7 |
-| Node-purity setting (advanced game setting: all pure, mostly pure, default, average, mostly impure, all impure) | `scenario.Scenario.node_purity` / `socket_purity`, applied to a site's extracted sockets by `site_card.under_scenario` in `factory_run` and `portfolio_run`; resource nodes only, shifts stop at the ends, wells and geysers unaffected (Greg, A22.7) | reframe **A21.10**, **A22**, **A22.6**, **A22.7** |
+| Node-purity setting (advanced game setting: all pure, mostly pure, default, average, mostly impure, all impure) | `scenario.Scenario.node_purity` / `socket_purity`, applied to a site's extracted sockets by `site_card.under_scenario` in `factory_run`, `portfolio_run` and `neighborhoods` (A22.8); resource nodes only, shifts stop at the ends, wells and geysers unaffected (Greg, A22.7) | reframe **A21.10**, **A22**, **A22.6**, **A22.7** |
 | Sub-1× floor | `scenario` | A15.2 (B4): solids fixed at 1 (`SOLID_INPUT_FLOOR`, R4); fluid floor declared (`fluid_input_floor`), open until the 0.25× Plastic read |
 | Recipe set at a tier | `progression.unlocks.at_tier` | LP §18 rule (carried) |
 | Availability from milestones owned | `progression.availability` (R5); grant joins shared with `at_tier` (`unlocks.recipe_grants`, `extractors_open`, `generators_open`) | A15.2 (Q2) |
@@ -145,7 +145,7 @@ module is not built yet.
 |---|---|---|
 | `portfolio-inputs/3` | picker, `portfolio_run --inputs` | current (A22): /2 plus `scenario.node_purity`; `/1` and `/2` refused by name. Scenario keys pinned (`SCENARIO_KEYS_V3`); `input_amount_floor` null or 1 only (R4) |
 | `portfolio-plan/1` | `portfolio_run --export`, worker | current; its echoed scenario gained `fluid_input_floor` (additive, R4) and `node_purity` (additive, A22) |
-| `neighborhoods/1` | `neighborhoods.py` | current |
+| `neighborhoods/2` | `neighborhoods.py` (`--node-purity` required), the picker's recompute | current (A22.8): /1 plus the declared `node_purity` and each socket's `configured_purity`; purity counts and the dedupe order follow the setting; `/1` refused by name by the pages |
 | `district-plan/1` | `district_run.py` | deprecated with its CLI; no consumer in the repo |
 | `factory-inputs/2` | hand-written, or the run planner (R9) | current (A22: /1 plus `scenario.node_purity`; /1 refused by name). R7: every key required, unknown keys refused; `power_statistic`, `fuel_byproducts`, `standing_generators`, `generation_mix` and `power_from_site` declared |
 | `factory-plan/1` | `factory_run.py --export`, worker | current (R7): echoes its inputs (so `factory-inputs/2`'s scenario, A22); per-socket marks, lanes, power by the draw |
@@ -204,7 +204,7 @@ Current, in force:
     planner; A21.2 is Greg's, A21.3 is Claude's reading; A21.10 node purity is scenario);
   - **A22** (2026-12-03: the node-purity setting as a scenario key, its six values
     in A22.6; new record versions; A22.7 shifts stop at the ends, wells and geysers
-    unaffected);
+    unaffected; A22.8 neighborhoods follow it, `neighborhoods/2`);
   - A12: only Greg's stated facts in A12.2; A12.3 is a proposal.
 - `demand_expansion_scope_and_site_capacity.md`: A5 and A6 (in-game reads,
   post-reframe).
@@ -251,8 +251,7 @@ Everything else under `docs/decisions/`, `docs/plans/` and `docs/product/` is
 - Physical engineering (A21.9): the objective profile, in-game module
   geometry, the handoff PNGs, and which factory type comes next.
 - Node purity: a scenario key since A22 (Greg, 2026-12-03, option A; six values,
-  A22.6; resource nodes only, A22.7). Open: whether `neighborhoods/1` should
-  take a scenario so its purity counts follow the setting.
+  A22.6; resource nodes only, A22.7; neighborhoods follow it, A22.8).
 - **Fixed 2026-11-17 (decided by Greg):** `solve_portfolio` with a declared
   `target_scale` (reframe A13) and bill units of 5 or more came back Infeasible from
   its fourth stage. HiGHS presolve was rejecting a pinned stage that is feasible by

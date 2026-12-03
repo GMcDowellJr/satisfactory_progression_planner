@@ -84,7 +84,7 @@ def _pairs(world):
 
 def _neighborhoods(arg):
     a = json.loads(arg)
-    return json.dumps(neighborhoods.export_for(a["policy"], a["world_config_id"]))
+    return json.dumps(neighborhoods.export_for(a["policy"], a["world_config_id"], a["node_purity"]))
 
 def _run(arg):
     doc = json.loads(arg)

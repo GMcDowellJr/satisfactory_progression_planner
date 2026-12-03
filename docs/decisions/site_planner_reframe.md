@@ -1865,3 +1865,50 @@ Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`):
 
 Still open (A22.5): whether `neighborhoods/1` should take a scenario so its
 purity counts follow the setting.
+
+### A22.8 Decided by Greg, 2026-12-03: neighborhoods follow the setting
+
+Greg's words: "Yes, neighborhoods should follow the setting too." This
+closes A22.5's last item.
+
+Built (Claude's reading; Greg may reverse any of it):
+
+- **`neighborhoods.export_for(policy, world_config_id, node_purity)`.** The
+  setting is a required, declared argument, never defaulted, and is checked
+  against `NODE_PURITY_SETTINGS`. It is applied by `site_card.under_scenario`
+  and `Scenario.socket_purity`, as the factory and portfolio runs apply it.
+  It therefore moves both the reported `purity_counts` and, through the
+  purity weights of the `most_types_first` order, which near-duplicates
+  survive dedupe. Only resource nodes follow it (A22.7).
+- **`neighborhoods/2`.** It adds a top-level `node_purity` and, for each
+  socket, its `configured_purity` beside the effective `purity`. `/1`
+  exports are refused by name by both pages. The CLI requires
+  `--node-purity`.
+- **The shipped `precomputed/neighborhoods_v020.json`** is regenerated under
+  `default`. Its 276 neighborhoods and socket list are unchanged; only the
+  schema and the two new fields differ. The byte-for-byte regeneration test
+  passes the setting.
+- **Pages.**
+  - The picker's in-browser recompute uses the run form's node purity, and
+    is refused until that is declared. The policy line names the export's
+    setting.
+  - The planner's site panel names it too.
+  - Both show a non-blocking note when the export's setting differs from the
+    one the run or Playthrough declares. It is not a refusal, because a site
+    is its sockets, but the counts on the map are read under the export's
+    setting.
+  - A neighborhoods/1 export kept in browser storage is refused, and the
+    shipped default is opened instead, with the reason shown.
+
+Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`;
+v0.20 policy, `default_502094`):
+
+- Under `all_pure`, `mostly_pure`, `average` and `all_impure`, 4 of the 267
+  distinct neighborhoods differ from `default`. `mostly_impure` keeps
+  `default`'s set. Every setting keeps 276 neighborhoods. Well satellites and
+  cores keep their configured purity under every setting.
+- Chromium with Pyodide: a picker recompute under `all_pure` returns 276
+  neighborhoods with every iron node Pure. The mismatch notes appear on both
+  pages and clear when the settings agree. A kept `/1` export falls back to
+  the shipped default with the refusal shown.
+- Container suite: 1762 passed, 1 skipped.

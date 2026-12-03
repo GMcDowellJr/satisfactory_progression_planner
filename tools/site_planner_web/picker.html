@@ -6,7 +6,7 @@
 <title>Site Picker</title>
 <!--
   Step 2, first half (handoff 2026-10-23 14:48 action 2): pick neighborhoods
-  from a neighborhoods/1 export (tools/neighborhoods.py) as sites, and write a
+  from a neighborhoods/2 export (tools/neighborhoods.py) as sites, and write a
   portfolio-inputs/2 document (tools/portfolio_run.py --inputs). Running it in
   the browser (Pyodide worker) is the second half, not here yet.
 
@@ -51,6 +51,7 @@ section.panel, .loader { background: var(--surface); border: 1px solid var(--lin
 .loader { border-style: dashed; }
 .error { border-left: 3px solid var(--bind); padding: 6px 10px; background: color-mix(in srgb, var(--bind) 8%, transparent); font-size: .88rem; }
 .ok { border-left: 3px solid var(--ok); padding: 6px 10px; background: color-mix(in srgb, var(--ok) 8%, transparent); font-size: .88rem; }
+.note { border-left: 3px solid var(--line); padding: 4px 10px; font-size: .85rem; color: var(--muted); }
 button, input, select { font: inherit; font-size: .9rem; color: var(--fg); }
 button { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
 button.primary { background: var(--flow); color: #fff; border-color: var(--flow); }
@@ -83,7 +84,7 @@ footer { font-size: .8rem; color: var(--muted); display: grid; gap: 4px; }
   <header>
     <div class="eyebrow">Site Planner · picker</div>
     <h1>Pick sites from neighborhoods</h1>
-    <p class="small muted">Open a neighborhoods/1 export (<span class="mono">tools/neighborhoods.py --export</span>). Pick neighborhoods as sites, declare the run, and save a portfolio-inputs/2 file for <span class="mono">portfolio_run.py --inputs</span>.</p>
+    <p class="small muted">Open a neighborhoods/2 export (<span class="mono">tools/neighborhoods.py --export</span>). Pick neighborhoods as sites, declare the run, and save a portfolio-inputs/3 file for <span class="mono">portfolio_run.py --inputs</span>.</p>
   </header>
 
   <div class="loader">
@@ -171,7 +172,7 @@ footer { font-size: .8rem; color: var(--muted); display: grid; gap: 4px; }
 <script>
 "use strict";
 // Pinned by tests/test_site_planner_web.py against the Python side:
-const NB_SCHEMA = "neighborhoods/1";                    // neighborhoods.EXPORT_SCHEMA
+const NB_SCHEMA = "neighborhoods/2";                    // neighborhoods.EXPORT_SCHEMA
 const INPUTS_SCHEMA = "portfolio-inputs/3";             // portfolio_run.INPUTS_SCHEMA
 const POWER_MODES = ["grid", "report_need"];             // portfolio_run.POWER_MODES (A11)
 const GOALS = ["balanced", "resources", "power", "buildings"];  // site_card.GOALS
@@ -202,13 +203,15 @@ const name = id => (NB && NB.names.items[id]) || id;
 // ---- neighborhoods file ----------------------------------------------------
 function acceptNB(text, source) {
   let doc; try { doc = JSON.parse(text); } catch (e) { fail(`${source}: not JSON (${e.message})`); return false; }
+  if (doc && doc.schema === "neighborhoods/1") { fail(`${source}: neighborhoods/1 has no node_purity (reframe A22.8); recompute it here, or re-export with tools/neighborhoods.py --node-purity. Refused.`); return false; }
   if (!doc || doc.schema !== NB_SCHEMA) { fail(`${source}: schema ${JSON.stringify(doc && doc.schema)}, this page reads ${NB_SCHEMA}. Refused.`); return false; }
   $("err").hidden = true;
   NB = doc; byId = Object.fromEntries(doc.sockets.map(s => [s.socket_id, s]));
   const p = doc.policy, d = p.dedupe;
   $("policy").textContent = `Source: ${source}. Policy: radius ${p.radius_m} m · min ${p.min_nodes} sockets · ` +
     (d ? `dedupe Jaccard ${d.jaccard}, seeds within ${d.seed_distance_m} m, order ${d.order}` : "no dedupe") +
-    ` · ${p.include.length} include pairs · ${doc.neighborhoods.length} neighborhoods · world ${doc.world_config_id}`;
+    ` · ${p.include.length} include pairs · ${doc.neighborhoods.length} neighborhoods · world ${doc.world_config_id}` +
+    ` · node purity ${doc.node_purity}`;
   $("notassessed").textContent = "Not assessed: " + doc.not_assessed.join("; ") + ".";
   $("out").hidden = false;
   fit(); loadBase(); listNB(); renderSites();
@@ -459,6 +462,10 @@ function check() {
     const d = el("div", "error"); d.append(el("b", null, "Not ready: ")); const ul = el("ul"); ul.style.margin = "4px 0 0"; ul.style.paddingLeft = "1.1rem";
     r.problems.forEach(p => ul.append(el("li", null, p))); d.append(ul); out.append(d); $("save").disabled = true; $("runpy").disabled = true;
   } else { out.append(el("div", "ok", `Ready: ${sites.length} site${sites.length > 1 ? "s" : ""}, ${sites.reduce((a, s) => a + s.socket_ids.length, 0)} sockets.`)); $("save").disabled = false; $("runpy").disabled = false; }
+  // A22.8: the neighborhoods were found under one node-purity setting; the run may declare another.
+  // Not a refusal (a site is its sockets), but said, so the purity counts on the map are read rightly.
+  if (NB && form.node_purity && NB.node_purity !== form.node_purity)
+    out.append(el("div", "note", `The neighborhoods were computed under node purity "${NB.node_purity}"; this run declares "${form.node_purity}". Their purity counts and dedupe follow the former; recompute to match.`));
   return r;
 }
 $("save").onclick = () => {
@@ -543,12 +550,13 @@ $("p-go").onclick = async () => {
   const dd = $("p-dedupe").value;
   if (!dd) problems.push("dedupe: none or on");
   if (dd === "on" && (!isFinite(num("p-jac")) || !isFinite(num("p-seed")) || !$("p-order").value)) problems.push("dedupe: Jaccard, seed distance and order");
+  if (!form.node_purity) problems.push("node purity: declare it in the run form (the counts and the dedupe order follow it, A22.8)");
   if (problems.length) { msg.replaceChildren(el("div", "error", "Not ready: " + problems.join("; "))); return; }
   const policy = { include, radius_m: num("p-radius"), min_nodes: num("p-min"),
                    dedupe: dd === "on" ? { jaccard: num("p-jac"), seed_distance_m: num("p-seed"), order: $("p-order").value } : null };
   msg.replaceChildren(el("span", "small muted", "Recomputing…"));
   try {
-    const r = await py("neighborhoods", { policy, world_config_id: NB.world_config_id });
+    const r = await py("neighborhoods", { policy, world_config_id: NB.world_config_id, node_purity: form.node_purity });
     keepNB(JSON.stringify(r.result), `recomputed in this browser (${r.ms} ms)`);
     msg.replaceChildren(el("div", "ok", `${r.result.neighborhoods.length} neighborhoods. Sites already picked keep their sockets.`));
   } catch (e) { msg.replaceChildren(el("div", "error", e.message)); }
@@ -578,9 +586,11 @@ function save() { store(STORE_STATE, JSON.stringify({ sites, form, extractors, c
 try { const s = JSON.parse(recall(STORE_STATE) || "null"); if (s) { sites = s.sites || []; form = s.form || {}; extractors = s.extractors || []; chosen = s.chosen || null; } } catch (e) { /* bad saved state */ }
 buildForm();
 let savedNB = null; try { savedNB = JSON.parse(recall(STORE_NB) || "null"); } catch (e) { savedNB = null; }
-if (savedNB && savedNB.text) acceptNB(savedNB.text, savedNB.source + " (kept in this browser)");
-else fetch(DEFAULT_EXPORT.path).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
-  .then(text => keepNB(text, DEFAULT_EXPORT.label))
+// a kept export this page refuses (a neighborhoods/1 from before A22.8) falls back to the shipped default, said so
+const keptRefused = !!(savedNB && savedNB.text) && !acceptNB(savedNB.text, savedNB.source + " (kept in this browser)");
+const keptNote = keptRefused ? $("err").textContent : "";
+if (!(savedNB && savedNB.text) || keptRefused) fetch(DEFAULT_EXPORT.path).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
+  .then(text => { keepNB(text, DEFAULT_EXPORT.label); if (keptNote) { const e = $("err"); e.textContent = keptNote + " The precomputed default was opened instead."; e.hidden = false; } })
   .catch(e => fail(`The precomputed neighborhoods could not be fetched (${e.message}). Serve the repo over http ` +
     `(from the repo root: python -m http.server, then open /tools/site_planner_web/picker.html), or open a file above.`));
 </script>

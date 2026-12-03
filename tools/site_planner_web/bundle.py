@@ -11,7 +11,7 @@ That list is produced by RUNNING the worker's entry points natively in a
 fresh interpreter, with an audit hook recording every file opened and every
 module imported under the repo:
 
-    neighborhoods.export_for     (recompute, with the v0.20 policy)
+    neighborhoods.export_for     (recompute, with the v0.20 policy, node purity "default")
     portfolio_run.run_inputs + record   (three runs: a starter site, a
                                  site that pumps Water at tier 6, so the
                                  generator, Water and alternate paths load,
@@ -130,7 +130,7 @@ def _trace() -> list[str]:
     from production_adapter import load  # noqa: E402
 
     with open(POLICY, encoding="utf-8") as f:
-        neighborhoods.export_for(json.load(f), "default_502094", REPO)
+        neighborhoods.export_for(json.load(f), "default_502094", "default", REPO)
     for doc in TRACE_RUNS:
         pr, scenario = portfolio_run.run_inputs(doc, REPO)
         portfolio_run.record(pr, load(REPO, scenario), None, doc)

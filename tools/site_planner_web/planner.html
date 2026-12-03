@@ -13,7 +13,7 @@
                  (R, P, E, fluid floor, fluid rounding, node purity), and the generators
                  already built with the generation mix (shared by both tracks)
     Run          run-inputs/2 -> run_plan.run_inputs -> run-plan/1
-    Hand-off     a neighborhood from the neighborhoods/1 export as the site, and
+    Hand-off     a neighborhood from the neighborhoods/2 export as the site, and
                  every factory-inputs/2 declaration; the goal mix from the run
                  step (run_plan.handoff) or declared here
     Factory      factory-inputs/2 (from the hand-off or a file) ->
@@ -271,7 +271,7 @@ details.tier, ul.list li { border-radius: 8px; }
   <!-- ============================== HAND-OFF ============================== -->
   <div role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden>
     <section class="panel" aria-labelledby="h-site">
-      <div class="eyebrow" id="nb-src">Site · one neighborhood from the neighborhoods/1 export</div>
+      <div class="eyebrow" id="nb-src">Site · one neighborhood from the neighborhoods/2 export</div>
       <h2 id="h-site">Pick the factory's site</h2>
       <div class="map-wrap">
         <svg class="map" id="map" role="img" aria-label="Socket map"></svg>
@@ -289,6 +289,7 @@ details.tier, ul.list li { border-radius: 8px; }
       <p class="small muted" id="basenote"></p>
       <p class="small muted">Tap a socket, or find one by id, to list the neighborhoods that contain it (export order). The site in use is drawn in colour. The picker's last export is used if it kept one; recompute the policy there.</p>
       <div id="nb-err"></div>
+      <div id="nb-purity"></div>
       <ul class="list" id="nblist"></ul>
       <div id="site-box"></div>
     </section>
@@ -368,7 +369,7 @@ const RUN_PLAN_SCHEMA = "run-plan/1";          // run_plan.PLAN_SCHEMA
 const FACTORY_SCHEMA = "factory-inputs/2";     // factory_run.INPUTS_SCHEMA
 const FACTORY_PLAN_SCHEMA = "factory-plan/1";  // factory_run.PLAN_SCHEMA
 const CATALOG_SCHEMA = "planner-catalog/1";    // planner_catalog.CATALOG_SCHEMA
-const NB_SCHEMA = "neighborhoods/1";           // neighborhoods.EXPORT_SCHEMA
+const NB_SCHEMA = "neighborhoods/2";           // neighborhoods.EXPORT_SCHEMA
 // the picker's starting export and base maps (reframe A10); the picker's kept export wins
 const DEFAULT_EXPORT = { "path": "precomputed/neighborhoods_v020.json", "label": "precomputed, v0.20 policy" };
 const BASEMAPS = { "default_502094": "precomputed/basemap_502094.json" };
@@ -523,7 +524,7 @@ function bindScenario() {
   bindValue($("sc-p"), () => S.sc.p, v => S.sc.p = v);
   bindValue($("sc-e"), () => S.sc.e, v => S.sc.e = v);
   bindValue($("sc-fr"), () => S.sc.fr, v => S.sc.fr = v);
-  bindValue($("sc-np"), () => S.sc.np, v => S.sc.np = v);
+  bindValue($("sc-np"), () => S.sc.np, v => { S.sc.np = v; nbPurityNote(); });
   bindValue($("sc-ff"), () => S.sc.ff, v => S.sc.ff = v);
   bindValue($("sc-ff-kind"), () => S.sc.ffKind, v => { S.sc.ffKind = v; $("sc-ff").hidden = v !== "value"; });
   $("sc-ff").hidden = S.sc.ffKind !== "value";
@@ -816,14 +817,22 @@ function renderRun() {
 
 // ---- Hand-off tab: neighborhoods map (as the picker draws it) -------------------------
 let NB = null, byId = {}, BASE = {};
+// A22.8: the export's neighborhoods were found under one node-purity setting; the
+// Playthrough may declare another. Not a refusal (the site is its sockets), but said.
+function nbPurityNote() {
+  const host = $("nb-purity"); if (!host) return; host.replaceChildren();
+  if (NB && S.sc.np && NB.node_purity !== S.sc.np)
+    host.append(el("div", "note", `These neighborhoods were computed under node purity "${NB.node_purity}"; the Playthrough declares "${S.sc.np}". Their purity counts and dedupe follow the former.`));
+}
 function acceptNB(text, source) {
   let doc; try { doc = JSON.parse(text); } catch (e) { msg("nb-err", "error", `${source}: not JSON (${e.message})`); return false; }
+  if (doc && doc.schema === "neighborhoods/1") { msg("nb-err", "error", `${source}: neighborhoods/1 has no node_purity (reframe A22.8); re-export it with tools/neighborhoods.py --node-purity, or recompute it in the picker. Refused.`); return false; }
   if (!doc || doc.schema !== NB_SCHEMA) { msg("nb-err", "error", `${source}: schema ${JSON.stringify(doc && doc.schema)}, this page reads ${NB_SCHEMA}. Refused.`); return false; }
   $("nb-err").replaceChildren();
   NB = doc; byId = Object.fromEntries(doc.sockets.map(s => [s.socket_id, s]));
   const p = NB.policy;
-  $("nb-src").textContent = `Site · one neighborhood · ${source} · radius ${p.radius_m} m, ${doc.neighborhoods.length} neighborhoods, world ${doc.world_config_id}`;
-  fit(); loadBase(); listNB(); paintSite();
+  $("nb-src").textContent = `Site · one neighborhood · ${source} · radius ${p.radius_m} m, ${doc.neighborhoods.length} neighborhoods, world ${doc.world_config_id}, node purity ${doc.node_purity}`;
+  fit(); loadBase(); listNB(); paintSite(); nbPurityNote();
   return true;
 }
 $("nbfile").onchange = async ev => { const f = await readFile(ev.target); if (f) acceptNB(f.text, `file ${f.name}`); };
@@ -1093,9 +1102,11 @@ window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 })();
 try { const f = JSON.parse(recall(STORE + "-factory") || "null"); if (f && f.doc) setFactory(f.doc, f.source); } catch (e) { /* none kept */ }
 let keptNB = null; try { keptNB = JSON.parse(recall(STORE_NB) || "null"); } catch (e) { keptNB = null; }
-if (keptNB && keptNB.text) acceptNB(keptNB.text, keptNB.source + " (the picker's, kept in this browser)");
-else fetch(DEFAULT_EXPORT.path).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
-  .then(text => acceptNB(text, DEFAULT_EXPORT.label))
+// a kept export this page refuses (a neighborhoods/1 from before A22.8) falls back to the shipped default, said so
+const keptRefused = !!(keptNB && keptNB.text) && !acceptNB(keptNB.text, keptNB.source + " (the picker's, kept in this browser)");
+const keptNote = keptRefused ? $("nb-err").textContent : "";
+if (!(keptNB && keptNB.text) || keptRefused) fetch(DEFAULT_EXPORT.path).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); })
+  .then(text => { acceptNB(text, DEFAULT_EXPORT.label); if (keptNote) msg("nb-err", "error", keptNote + " The precomputed default was opened instead."); })
   .catch(e => msg("nb-err", "error", `The precomputed neighborhoods could not be fetched (${e.message}). Serve the repo root over http, or open an export above.`));
 </script>
 </body>

@@ -126,7 +126,7 @@ def test_precomputed_export_regenerates_byte_for_byte(tmp_path):
     shipped = WEB / default["path"]
     policy = json.loads((WEB / "precomputed" / "policy_v020.json").read_text(encoding="utf-8"))
     out = tmp_path / "nb.json"
-    nb.write_export(nb.export_for(policy, "default_502094", REPO), out)
+    nb.write_export(nb.export_for(policy, "default_502094", "default", REPO), out)
     assert out.read_bytes() == shipped.read_bytes()
     assert json.loads(shipped.read_text(encoding="utf-8"))["policy"] == policy
 

@@ -17,7 +17,7 @@ browser (Pyodide 0.27.7 from the CDN). Decisions: reframe record
                    planner's ops (catalog, tier, generators, run_plan, handoff,
                    factory)
     precomputed/   precomputed neighborhood exports, the picker's starting
-                   point (v0.20 policy: policy_v020.json -> neighborhoods_v020.json),
+                   point (v0.20 policy: policy_v020.json -> neighborhoods_v020.json, node purity default),
                    and the picker's base map (basemap_502094.png + .json)
     basemap.py     cuts the base map from the terrain raster in
                    planning_data/world/spatial/heightmap_build_502094
