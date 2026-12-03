@@ -199,8 +199,8 @@ def under_scenario(
     node-purity setting). The world configuration's rows are never edited; the
     setting is applied here, at run time, where a site's sockets are about to
     become extraction rates. Sockets outside the site, and kinds the site card
-    does not extract (cores, geysers), pass unchanged. A kind the setting may
-    or may not cover refuses by name inside `socket_purity`.
+    does not extract (cores, geysers), pass unchanged, and well satellites keep
+    their purity (`socket_purity`: wells and geysers are not affected, A22.7).
     """
     if scenario.node_purity == "default":
         return sockets

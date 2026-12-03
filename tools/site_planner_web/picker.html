@@ -366,7 +366,7 @@ const FIELDS = [
   ["project_assembly_requirement_multiplier", "Project Assembly ×", "number", "num"],
   ["input_amount_floor", "Input floor below 1× (blank, or 1 = fluids at 1 m³; solids are always 1)", "text", "numornull"],
   ["fluid_rounding_unit", "Fluid rounding unit", FLUID_ROUNDING.map(v => v === null ? "none" : v), "choice"],
-  ["node_purity", "Node purity (advanced game setting, reframe A22; resource-well satellites are refused under any but default)", NODE_PURITY, "choice"],
+  ["node_purity", "Node purity (advanced game setting, reframe A22; resource nodes only: wells and geysers are not affected)", NODE_PURITY, "choice"],
   ["declared_recipes", "Declared recipes (display names, ; separated; blank = none)", "text", "names"],
 ];
 // fields where blank is itself a declaration (none), so they are never "missing"

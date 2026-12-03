@@ -156,8 +156,8 @@ default, average, mostly impure, all impure; A22.6) is applied at run
 time where a site's extracted sockets become rates (`site_card.under_scenario`).
 `factory-inputs/2`, `run-inputs/2` and `portfolio-inputs/3` require it, and
 the older versions are refused by name. Resource nodes follow the setting.
-Whether it covers wells and geysers is undecided, so a site that extracts a
-well satellite under any setting but default is refused.
+Only resource nodes follow it; wells and geysers keep their configured
+purity, and the one-level shifts stop at the ends (Greg, 2026-12-03; A22.7).
 
 ## 6. Generalization (`generalization/summary.csv`)
 

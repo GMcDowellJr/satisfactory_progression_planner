@@ -5,14 +5,14 @@ multipliers. Greg, 2026-12-03: option A, a scenario key with new record
 versions (factory-inputs/2, run-inputs/2, portfolio-inputs/3); its values are
 "all pure, mostly pure (all nodes increase by one level), default, average
 (all normal), mostly impure (all decrease by one level), and all impure";
-whether it covers wells and geysers is not known yet.
+the shift stopping at the ends is correct; wells and geysers are not
+affected by the setting (A22.7).
 
 So:
 - Scenario owns the rule (`socket_purity`); world data is never edited;
 - a resource node's purity follows the setting wherever it is extracted;
-- a resource-well satellite a site would extract is REFUSED under any setting
-  but "default" (undecided, not guessed); cores and geysers are never
-  extracted by the planner, so a site holding one is unaffected;
+- resource-well satellites and geysers keep their configured purity under
+  every setting;
 - the older record versions are refused by name, never read as "default".
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ import sys
 
 import pytest
 
-from production_adapter.scenario import NODE_PURITY_SETTINGS, NodePurityUndecided, Scenario
+from production_adapter.scenario import NODE_PURITY_SETTINGS, Scenario
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 
@@ -72,14 +72,12 @@ def test_each_setting_maps_every_level(setting):
     assert {p: s.socket_purity("n", "resource_node", p) for p in ("impure", "normal", "pure")} == EXPECTED[setting]
 
 
-@pytest.mark.parametrize("setting", [x for x in NODE_PURITY_SETTINGS if x != "default"])
-def test_a_well_satellite_is_refused_under_any_setting_but_default(setting):
-    with pytest.raises(NodePurityUndecided, match=f"w1: a fracking_satellite under node_purity '{setting}'"):
-        Scenario(node_purity=setting).socket_purity("w1", "fracking_satellite", "normal")
-
-
-def test_default_leaves_a_well_satellite_alone():
-    assert Scenario().socket_purity("w", "fracking_satellite", "impure") == "impure"
+@pytest.mark.parametrize("setting", NODE_PURITY_SETTINGS)
+@pytest.mark.parametrize("kind", ["fracking_satellite", "geothermal_geyser"])
+def test_wells_and_geysers_are_not_affected(setting, kind):
+    s = Scenario(node_purity=setting)
+    assert {p: s.socket_purity("w", kind, p) for p in ("impure", "normal", "pure")} == \
+        {"impure": "impure", "normal": "normal", "pure": "pure"}
 
 
 def test_an_unknown_setting_is_refused():
@@ -112,9 +110,11 @@ def test_only_the_sites_extracted_sockets_change():
     assert SC.under_scenario(socks, Scenario(), site) is socks
 
 
-def test_a_core_or_geyser_in_a_site_is_unaffected():
+def test_a_well_core_satellite_or_geyser_in_a_site_is_unaffected():
     socks = _sockets()
-    extra = [s.socket_id for s in socks if s.source_kind in ("fracking_core", "geothermal_geyser")][:2]
+    extra = [i for kind in ("fracking_core", "fracking_satellite", "geothermal_geyser")
+             for i in [s.socket_id for s in socks if s.source_kind == kind][:2]]
+    assert len(extra) == 6
     out = SC.under_scenario(socks, Scenario(node_purity="all_impure"), list(TF.ROCKY_A[:1]) + extra)
     by = {s.socket_id: s for s in out}
     orig = {s.socket_id: s for s in socks}
@@ -149,11 +149,13 @@ def test_the_record_echoes_the_setting():
     assert rec["inputs"]["scenario"]["node_purity"] == "mostly_pure"
 
 
-def test_a_well_satellite_is_refused_under_a_setting():
-    doc = _factory("all_pure", tier=9, sockets=("BP_FrackingSatellite45",), mix=("Desc_Plastic_C",))
-    with pytest.raises(NodePurityUndecided, match="BP_FrackingSatellite45"):
-        F.run_inputs(doc)
-    F.run_inputs(_factory("default", tier=9, sockets=("BP_FrackingSatellite45",), mix=("Desc_Plastic_C",)))
+@pytest.mark.parametrize("setting", ["all_pure", "all_impure"])
+def test_a_well_only_factory_is_the_same_under_any_setting(setting):
+    kw = dict(tier=9, sockets=("BP_FrackingSatellite45",), mix=("Desc_Plastic_C",))
+    base = F.run_inputs(_factory("default", **kw))
+    other = F.run_inputs(_factory(setting, **kw))
+    assert other.scale == pytest.approx(base.scale)
+    assert [p.mark.draw_per_min for p in other.sockets] == pytest.approx([p.mark.draw_per_min for p in base.sockets])
 
 
 def test_a_factory_inputs_1_document_is_refused_by_name():

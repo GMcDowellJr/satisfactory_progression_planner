@@ -1834,3 +1834,34 @@ Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`):
 - The research Dune driver declares `node_purity: all_pure`, and its outputs
   are unchanged.
 - Container suite: 1751 passed, 1 skipped.
+
+### A22.7 Decided by Greg, 2026-12-03: shifts stop at the ends; wells and geysers unaffected
+
+Greg's words: "Wells and geysers aren't affected by the setting" and "The
+shift stopping at the ends is correct."
+
+- The one-level shifts stop at the ends. Under `mostly_pure` a Pure node
+  stays Pure, and under `mostly_impure` an Impure node stays Impure. This was
+  Claude's reading in A22.6; it is now Greg's decision.
+- Resource-well satellites and geysers keep their configured purity under
+  every value of `node_purity`. Only resource nodes follow the setting. This
+  closes A22.2's open point and A22.5's first item, and supersedes A22.3 and
+  A22.6, which refused a well satellite under any setting but `default`
+  (`NodePurityUndecided` is removed). A site that extracts a well under a
+  setting is now accepted.
+
+Built: `Scenario.socket_purity` returns the configured purity for any kind
+but `resource_node` under every setting. The page labels say "resource nodes
+only: wells and geysers are not affected".
+
+Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`):
+
+- `tests/test_node_purity.py`: 37 tests. Every setting leaves well
+  satellites and geysers at every level unchanged. A well-only factory
+  (`BP_FrackingSatellite45`, Plastic) has the same scale and per-socket draws
+  under `all_pure` and `all_impure` as under `default`.
+- Mutation-checked: letting wells follow the setting fails 12 tests.
+- Container suite: 1758 passed, 1 skipped.
+
+Still open (A22.5): whether `neighborhoods/1` should take a scenario so its
+purity counts follow the setting.

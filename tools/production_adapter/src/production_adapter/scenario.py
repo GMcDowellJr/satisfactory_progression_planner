@@ -58,18 +58,14 @@ PURITY_LEVELS = ("impure", "normal", "pure")
 #: average (every node normal); mostly impure (every node down one level); all
 #: impure. Each maps a configured purity to the one the node yields at. A
 #: level shift stops at the ends: "up one" from pure stays pure, "down one"
-#: from impure stays impure (there is no level beyond either).
+#: from impure stays impure (decided by Greg, 2026-12-03; A22.7).
 NODE_PURITY_SETTINGS = ("all_pure", "mostly_pure", "default", "average", "mostly_impure", "all_impure")
 _SHIFT = {"mostly_pure": 1, "mostly_impure": -1}
 _FIXED = {"all_pure": "pure", "average": "normal", "all_impure": "impure"}
-#: The one socket kind the setting is known to cover. Whether it also covers
-#: resource-well satellites and geysers is not known (Greg, 2026-12-03), so a
-#: well satellite under any setting but "default" is refused, not guessed.
+#: The one socket kind the setting covers. Resource-well satellites and
+#: geysers keep their configured purity under every setting (decided by Greg,
+#: 2026-12-03; A22.7).
 SETTING_KINDS = ("resource_node",)
-
-
-class NodePurityUndecided(ValueError):
-    """The node-purity setting meets a socket kind it may or may not cover (A22)."""
 
 
 class FluidFloorUndeclared(ValueError):
@@ -250,21 +246,14 @@ class Scenario:
     def socket_purity(self, socket_id: str, source_kind: str, purity: str) -> str:
         """The purity an EXTRACTED socket yields at under this scenario (A22).
 
-        "default": the purity the world configuration assigns. Otherwise, for
-        a resource node, the setting's mapping (fixed level, or one level up
-        or down, stopping at the ends). For any other kind it refuses by name:
-        whether the setting covers resource-well satellites (or geysers) is
-        not known (Greg, 2026-12-03), and guessing either way would move a
-        figure. Callers pass only sockets they extract.
+        "default", and any kind but a resource node: the purity the world
+        configuration assigns. Wells and geysers are not affected by the
+        setting (Greg, 2026-12-03; A22.7). A resource node under any other
+        setting: the setting's mapping (fixed level, or one level up or down,
+        stopping at the ends, A22.7).
         """
-        if self.node_purity == "default":
+        if self.node_purity == "default" or source_kind not in SETTING_KINDS:
             return purity
-        if source_kind not in SETTING_KINDS:
-            raise NodePurityUndecided(
-                f"{socket_id}: a {source_kind} under node_purity {self.node_purity!r}. Whether "
-                "the game's node-purity setting covers this kind is not decided (reframe A22); "
-                "leave the socket out of the site, or run with node_purity \"default\""
-            )
         if purity not in PURITY_LEVELS:
             raise ValueError(f"{socket_id}: unknown purity {purity!r}")
         if self.node_purity in _FIXED:

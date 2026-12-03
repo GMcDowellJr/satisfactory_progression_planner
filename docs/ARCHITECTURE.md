@@ -112,7 +112,7 @@ module is not built yet.
 |---|---|---|
 | Item, recipe, building identity | `gamedata` | resource_authority (carried, A15.4) |
 | R / P / E transforms, rounding | `scenario.Scenario` | demand §3.2.4–3.2.5, A2, A5, A6; reframe A7 |
-| Node-purity setting (advanced game setting: all pure, mostly pure, default, average, mostly impure, all impure) | `scenario.Scenario.node_purity` / `socket_purity`, applied to a site's extracted sockets by `site_card.under_scenario` in `factory_run` and `portfolio_run`; a well satellite under any setting but default refused (undecided) | reframe **A21.10**, **A22**, **A22.6** |
+| Node-purity setting (advanced game setting: all pure, mostly pure, default, average, mostly impure, all impure) | `scenario.Scenario.node_purity` / `socket_purity`, applied to a site's extracted sockets by `site_card.under_scenario` in `factory_run` and `portfolio_run`; resource nodes only, shifts stop at the ends, wells and geysers unaffected (Greg, A22.7) | reframe **A21.10**, **A22**, **A22.6**, **A22.7** |
 | Sub-1× floor | `scenario` | A15.2 (B4): solids fixed at 1 (`SOLID_INPUT_FLOOR`, R4); fluid floor declared (`fluid_input_floor`), open until the 0.25× Plastic read |
 | Recipe set at a tier | `progression.unlocks.at_tier` | LP §18 rule (carried) |
 | Availability from milestones owned | `progression.availability` (R5); grant joins shared with `at_tier` (`unlocks.recipe_grants`, `extractors_open`, `generators_open`) | A15.2 (Q2) |
@@ -203,7 +203,8 @@ Current, in force:
   - **A21** (2026-12-01: physical factory engineering, extending the factory
     planner; A21.2 is Greg's, A21.3 is Claude's reading; A21.10 node purity is scenario);
   - **A22** (2026-12-03: the node-purity setting as a scenario key, its six values
-    in A22.6; new record versions; wells and geysers undecided);
+    in A22.6; new record versions; A22.7 shifts stop at the ends, wells and geysers
+    unaffected);
   - A12: only Greg's stated facts in A12.2; A12.3 is a proposal.
 - `demand_expansion_scope_and_site_capacity.md`: A5 and A6 (in-game reads,
   post-reframe).
@@ -250,9 +251,8 @@ Everything else under `docs/decisions/`, `docs/plans/` and `docs/product/` is
 - Physical engineering (A21.9): the objective profile, in-game module
   geometry, the handoff PNGs, and which factory type comes next.
 - Node purity: a scenario key since A22 (Greg, 2026-12-03, option A; six values,
-  A22.6). Whether it covers resource-well satellites and geysers is open; a
-  site that extracts a well under any setting but default is refused until
-  Greg decides.
+  A22.6; resource nodes only, A22.7). Open: whether `neighborhoods/1` should
+  take a scenario so its purity counts follow the setting.
 - **Fixed 2026-11-17 (decided by Greg):** `solve_portfolio` with a declared
   `target_scale` (reframe A13) and bill units of 5 or more came back Infeasible from
   its fourth stage. HiGHS presolve was rejecting a pinned stage that is feasible by
