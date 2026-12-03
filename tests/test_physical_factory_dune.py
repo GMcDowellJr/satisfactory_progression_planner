@@ -8,8 +8,16 @@ research/physical_factory_engineering/make_dune_fixture.py):
 
 - module_footprints gives the prototype's 16 rectangle-candidate counts;
 - the corridor router, given the prototype incumbent's layout and reserved
-  tiles, gives its network: 181,427.185 item-m/min internal, 28,894.548
-  ingress, 1,672 m, 688 m primary, 216 m wide, 5 lanes, 234 tiles, 0 unserved;
+  tiles, gives its network with ONE deliberate difference (PR #17 review,
+  2026-12-03): a connection between complexes one foundation apart must take
+  an edge across their gap, capacity-checked and reserved, where the
+  prototype counted it served at zero distance with no reserved tile. Six
+  such connections in the incumbent (537.48 items/min) each take exactly one
+  8 m edge, and nothing else moves: internal 181,427.185 + 8 x 537.48 =
+  185,727.025 item-m/min, ingress 28,894.548 unchanged, 1,696 m (prototype
+  1,672), 696 m primary, 224 m wide, 5 lanes, 239 tiles (234), 0 unserved.
+  The prototype's own figures are pinned by its reproduction
+  (research/physical_factory_engineering/reproduce.py), not here;
 - joint refinement from that incumbent never ends worse than it started.
 
 The fixture is a DECLARED engineering input: the inherited schedule and
@@ -64,13 +72,20 @@ def incumbent(dune):
     return engine.run(inp, ctx, layout=layout, refine_rounds=0)
 
 
-def test_the_prototype_incumbent_network_reproduces_exactly(incumbent):
+#: the prototype incumbent's six connections between complexes one foundation
+#: apart, which it served at zero distance (items/min, its own export)
+GAP_RATES = (150.0, 148.0, 86.667, 67.5, 52.5, 32.813)
+PROTOTYPE_INTERNAL = 181427.18500280907
+
+
+def test_the_prototype_incumbent_network_reproduces_with_gap_edges(incumbent):
     m = incumbent.result.incumbent.metrics
     assert m["unserved"] == 0
-    assert m["transport_item_m"] == pytest.approx(181427.18500280907, rel=1e-12)
+    # exactly one 8 m edge per gap connection more than the prototype; nothing else moves
+    assert m["transport_item_m"] == pytest.approx(PROTOTYPE_INTERNAL + 8 * sum(GAP_RATES), rel=1e-12)
     assert m["ingress_item_m"] == pytest.approx(28894.548, rel=1e-12)
-    assert (m["corridor_length_m"], m["primary_length_m"], m["wide_length_m"]) == (1672, 688, 216)
-    assert (m["max_lanes"], m["corridor_tiles"], m["production_foundations"]) == (5, 234, 430)
+    assert (m["corridor_length_m"], m["primary_length_m"], m["wide_length_m"]) == (1696, 696, 224)
+    assert (m["max_lanes"], m["corridor_tiles"], m["production_foundations"]) == (5, 239, 430)
     assert m["max_relief_m"] == pytest.approx(7.6)
     assert m["complexes"] == 20
 
@@ -80,7 +95,9 @@ def test_the_export_is_the_selected_candidate(incumbent):
     inc = rec["incumbent"]
     assert {r["candidate_id"] for r in inc["complexes"] + inc["corridors"] + inc["connections"]} == {"start"}
     assert sum(c["machines"] for c in inc["complexes"]) == 271
-    assert 8 * len(inc["corridors"]) == inc["metrics"]["corridor_length_m"] == 1672
+    assert 8 * len(inc["corridors"]) == inc["metrics"]["corridor_length_m"] == 1696
+    assert all(c["routed_m"] >= 8 for c in inc["connections"] if c["served"])
+    assert inc["metrics"]["corridor_tiles"] == len({tuple(t) for c in inc["corridors"] for t in c["strip_tiles"]})
 
 
 def test_refinement_from_the_incumbent_never_ends_worse(dune, incumbent):

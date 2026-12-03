@@ -9,6 +9,7 @@ consistency (every exported row names the candidate its metrics describe).
 from __future__ import annotations
 
 import json
+import math
 
 import numpy as np
 import pytest
@@ -19,9 +20,9 @@ from physical_factory_tool.contracts import parse_inputs
 from physical_factory_tool.floors import arrange
 from physical_factory_tool.logistics import Connection, CorridorPolicy, TerrainGrid, metrics, route
 from physical_factory_tool.modules import (
-    ModuleError, allocation, arrangements, load_library, stacks,
+    Arrangement, ModuleError, allocation, arrangements, load_library, stacks,
 )
-from physical_factory_tool.refine import pareto
+from physical_factory_tool.refine import Candidate, better, pareto, rank
 from physical_fixtures import LIBRARY, REPO, SIZE_M, chain_doc, context, raster, tiles
 
 LIB = load_library(REPO / LIBRARY)
@@ -212,10 +213,12 @@ def test_the_incumbent_is_never_replaced_by_a_worse_candidate(chain):
     p, _ = chain
     r = p.result
     start = r.evaluated[0]
-    assert r.incumbent.objective <= start.objective
-    objs = [o for _, _, _, o in r.accepted]
-    assert objs == sorted(objs, reverse=True) and len(set(objs)) == len(objs)
-    assert all(o >= r.incumbent.objective - 1e-9 for *_, o, _ in r.rejected)
+    assert rank(r.incumbent) <= rank(start)
+    by_id = {c.candidate_id: c for c in r.evaluated}
+    accepted = [by_id[k] for _, _, k, _ in r.accepted]
+    assert all(better(b, a) for a, b in zip([start] + accepted, accepted))
+    # nothing rejected outranks the final incumbent
+    assert all(not better(by_id[k], r.incumbent) for _, _, k, _, _ in r.rejected)
 
 
 def test_the_same_seed_gives_the_same_record(chain):
@@ -263,3 +266,73 @@ def test_an_unbalanced_document_is_refused_before_placement():
     doc["flows"][2]["rate_per_min"]["steady"] = 1.0
     with pytest.raises(engine.PhysicalPlanError, match="material balance"):
         _run(doc)
+
+
+# --- PR #17 review fixes (2026-12-03) --------------------------------------------------
+
+def test_an_edge_keeps_the_peak_of_states_a_later_connection_does_not_carry():
+    """A connection in `full` only must not shrink an edge sized for `filling`."""
+    conns = [_conn("fill", "A", "B", {"filling": 6}, {"filling": 1620.0}),
+             _conn("full", "A", "B", {"full": 1}, {"full": 100.0})]
+    net = route(_grid(), RECTS, conns, _cpol())
+    for e, ld in net.loads.items():
+        k = math.ceil(max(ld.values()) / 3)
+        assert all(len(net.strips[e]) == 2 * k for _ in [0]), (e, ld)
+    shared = [e for e, ld in net.loads.items() if ld.get("filling") and ld.get("full")]
+    assert shared and all(len(net.strips[e]) == 4 for e in shared)   # 2 F wide, 2 tiles long
+
+
+def test_complexes_one_foundation_apart_are_joined_across_their_gap():
+    rects = {"A": (2, 2, 4, 4), "B": (7, 2, 4, 4)}
+    one = route(_grid(), rects, [_conn("c", "A", "B", {"s": 1}, {"s": 100.0})], _cpol())
+    (c, path), = one.paths
+    assert len(path) == 2 and all(t[0] == 6 for t in path)            # one edge along the gap
+    m = metrics(one, _cpol(), 8.0, ("s",))
+    assert m.transport_item_m == pytest.approx(800.0) and m.corridor_tiles == 2
+    # a 1 F gap holds 3 lanes; 10 lanes cannot cross it and nothing wider fits around
+    ten = route(_grid(), rects, [_conn("c", "A", "B", {"s": 10}, {"s": 2700.0})], _cpol())
+    assert not ten.paths[0][1]
+
+
+def test_the_footprint_is_the_union_of_the_current_strips():
+    """A widened edge may shift its strip, and the tiles it leaves are no longer
+    reserved. Seeded terrain found by search (2026-12-03) on which the strip
+    holding tile (6, 5) shifts away when a later connection widens its edge; a
+    footprint that only grows would still count (6, 5)."""
+    n = 14
+    rng = np.random.default_rng(0)
+    lo = -np.round(rng.uniform(0, 14, (n, n)) * (rng.random((n, n)) < .25))
+    z = np.zeros((n, n))
+    soft = (rng.random((n, n)) < .2).astype(float)
+    grid = TerrainGrid(n, n, 0.0, 0.0, 8.0, lo, z, z, np.ones((n, n), bool), soft)
+    conns = [_conn(c, "A", "B", {"s": k}, {"s": 270.0 * k}) for c, k in (("a", 4), ("b", 3), ("c", 2))]
+    net = route(grid, {"A": (1, 5, 3, 3), "B": (10, 5, 3, 3)}, conns, _cpol())
+    assert all(p for _, p in net.paths)
+    assert net.footprint == set().union(*net.strips.values())
+    assert (6, 5) not in net.footprint
+
+
+def _cand(cid, feasible, unserved, objective):
+    return Candidate(cid, "t", np.zeros((1, 10)), None, {"unserved": unserved}, feasible, (), objective)
+
+
+def test_a_feasible_repair_replaces_an_infeasible_incumbent_whatever_its_score():
+    bad = _cand("start", False, 1, 100.0)
+    fixed = _cand("m1", True, 0, 500.0)
+    assert better(fixed, bad) and not better(bad, fixed)
+    assert better(_cand("m2", False, 0, 900.0), bad)                 # fewer unserved first
+    assert not better(_cand("m3", True, 0, 500.0), fixed)            # equal footing: strict objective
+    assert better(_cand("m4", True, 0, 499.0), fixed)
+
+
+def test_a_partial_module_may_take_any_floor():
+    """17 constructors = modules of 8, 8, 1 on columns of heights (2, 1): with
+    170/min external traffic at 12 m, the 1-machine module goes upstairs
+    (index 120), not the full one (960)."""
+    s = stacks((allocation("c", "Build_ConstructorMk1_C", 17.0),), LIB)
+    arr = Arrangement(2, 1, (2, 1), 8, 4, False)
+    fp = arrange(s, arr, internal=[], external=[("c", 170.0)], column_pitch_m=32, floor_pitch_m=12,
+                 exact_limit=1000)
+    assert fp.external == pytest.approx(120.0)
+    assert {m for col, fl, _, m in fp.slots if fl == 1} == {1}
+

@@ -127,6 +127,12 @@ def localize(inputs: PhysicalInputs, declared: dict, process_id: str, consumers:
             raise GroupingError(f"{pid} is in {len(homes)} complexes; localise into one")
         return homes[0]
 
+    # The supplier's own allocation, wherever it stands (a per-process complex,
+    # a merged or renamed one): PR #17 review, localize after merge.
+    homes = [(g, m) for g in groups for m in g["members"] if m["process_id"] == process_id]
+    if len(homes) != 1:
+        raise GroupingError(f"{process_id} is allocated in {len(homes)} complexes; localise from one")
+    src_group, src_member = homes[0]
     moved = 0.0
     for c in consumers:
         draw = sum(f.rate(state_id) for f in inputs.flows
@@ -137,12 +143,14 @@ def localize(inputs: PhysicalInputs, declared: dict, process_id: str, consumers:
         share = proc.machine_equivalents * draw / out_total
         home_of(c)["members"].append({"process_id": process_id, "machine_equivalents": share})
         moved += share
-    for g in groups:
-        for m in list(g["members"]):
-            if m["process_id"] == process_id and g["complex_id"] == process_id:
-                m["machine_equivalents"] -= moved
-                if m["machine_equivalents"] <= TOL * max(1.0, proc.machine_equivalents):
-                    g["members"].remove(m)
+    left = src_member["machine_equivalents"] - moved
+    if left < -TOL * max(1.0, proc.machine_equivalents):
+        raise GroupingError(f"{process_id}: localising {moved:.9g} machine-equivalents, but its "
+                            f"complex {src_group['complex_id']!r} holds {src_member['machine_equivalents']:.9g}")
+    if left <= TOL * max(1.0, proc.machine_equivalents):
+        src_group["members"].remove(src_member)
+    else:
+        src_member["machine_equivalents"] = left
     groups = [g for g in groups if g["members"]]
     return {"split_flow_rule": declared["split_flow_rule"], "groups": groups}
 

@@ -80,11 +80,16 @@ def arrange(stacks: tuple[ModuleStack, ...], arr: Arrangement, *,
     internal: (source process, sink process, items/min) inside this complex.
     external: (process, items/min) for every flow crossing the complex edge.
     """
+    # A module's identity is (process, machines in it): a partial module is a
+    # different module from a full one of the same process, and may stand on
+    # any floor (PR #17 review: with identities by process alone, the partial
+    # module was always assigned the last slot of its process).
     caps: dict[str, list[int]] = {}
     for s in stacks:
         per = [s.capacity] * (s.modules - 1) + [s.machines - s.capacity * (s.modules - 1)]
         caps[s.process_id] = caps.get(s.process_id, []) + per
-    counts = Counter({pid: len(v) for pid, v in caps.items()})
+    total = {pid: sum(v) for pid, v in caps.items()}
+    counts = Counter((pid, m) for pid, v in caps.items() for m in v)
     slots = []
     for col, h in enumerate(arr.heights):
         for fl in range(h):
@@ -99,13 +104,15 @@ def arrange(stacks: tuple[ModuleStack, ...], arr: Arrangement, *,
 
     def evaluate(seq):
         idx: dict[str, list[int]] = {}
-        for i, lab in enumerate(seq):
-            idx.setdefault(lab, []).append(i)
+        mach: dict[str, list[int]] = {}
+        for i, (pid, m) in enumerate(seq):
+            idx.setdefault(pid, []).append(i)
+            mach.setdefault(pid, []).append(m)
         hz = vt = 0.0
         for src, dst, q in internal:
             aa, bb = idx[src], idx[dst]
-            sup = [c * q / sum(caps[src]) for c in caps[src]]
-            dem = [c * q / sum(caps[dst]) for c in caps[dst]]
+            sup = [c * q / total[src] for c in mach[src]]
+            dem = [c * q / total[dst] for c in mach[dst]]
             order = sorted((sum(dist(a, b)), i, j) for i, a in enumerate(aa) for j, b in enumerate(bb))
             for _, i, j in order:
                 v = min(sup[i], dem[j])
@@ -118,9 +125,7 @@ def arrange(stacks: tuple[ModuleStack, ...], arr: Arrangement, *,
                 vt += v * z
         ex = 0.0
         for pid, q in external:
-            ids = idx[pid]
-            w = caps[pid]
-            ex += q * sum(slots[i][1] * floor_pitch_m * c for i, c in zip(ids, w)) / sum(w)
+            ex += q * sum(slots[i][1] * floor_pitch_m * c for i, c in zip(idx[pid], mach[pid])) / total[pid]
         return hz, vt, ex
 
     def better(cand, best):
@@ -135,8 +140,8 @@ def arrange(stacks: tuple[ModuleStack, ...], arr: Arrangement, *,
                 best = (seq, hz, vt, ex)
     else:
         seq = []
-        for pid in sorted(counts, key=lambda p: (-counts[p], p)):
-            seq += [pid] * counts[pid]
+        for lab in sorted(counts, key=lambda lab: (-counts[lab], lab)):
+            seq += [lab] * counts[lab]
         cur = (tuple(seq), *evaluate(seq))
         improved = True
         while improved:
@@ -154,10 +159,5 @@ def arrange(stacks: tuple[ModuleStack, ...], arr: Arrangement, *,
                 cur, improved = top, True
         best = cur
     seq, hz, vt, ex = best
-    used: dict[str, int] = {}
-    out = []
-    for (col, fl), pid in zip(slots, seq):
-        k = used.get(pid, 0)
-        used[pid] = k + 1
-        out.append((col, fl, pid, caps[pid][k]))
-    return FloorPlan(tuple(out), hz, vt, ex, exact)
+    out = tuple((col, fl, pid, m) for (col, fl), (pid, m) in zip(slots, seq))
+    return FloorPlan(out, hz, vt, ex, exact)

@@ -55,6 +55,16 @@ in dependency order, in a disposable directory, against repository data
   0 unserved and 181,427.185 item-m/min, every handoff figure recomputed
   from the exported rows themselves.
 
+**The engine on the same inputs** (`tests/test_physical_factory_dune.py`)
+reproduced this network exactly until the PR #17 review corrections of
+2026-12-03 (A21.11). A route must now take at least one edge, so the
+incumbent's six connections between complexes one foundation apart (537.48
+items/min), which the prototype served at zero distance with no reserved
+tile, each cross their gap on one reserved 8 m edge. Nothing else moves:
+internal 181,427.185 + 8 x 537.48 = **185,727.025** item-m/min, ingress
+28,894.548 unchanged, 1,696 m, 239 corridor tiles. The prototype's own
+figures above remain its reproduction.
+
 The five-variant table reproduces: baseline 181,427 / 234; reserved
 292,646 / 340; reserved_alt 216,063 / 297; warm_reserved 261,266 / 254;
 warm_reserved_alt 237,963 / 243 (internal transport / corridor tiles).

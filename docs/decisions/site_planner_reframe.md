@@ -1912,3 +1912,70 @@ v0.20 policy, `default_502094`):
   pages and clear when the settings agree. A kept `/1` export falls back to
   the shipped default with the refusal shown.
 - Container suite: 1762 passed, 1 skipped.
+
+## Amendment 23 — 2026-12-03. Physical engine corrections from the PR #17 review
+
+### A23.1 What raised it
+
+Greg asked, 2026-12-03, for the PR #17 review comments to be reviewed and
+resolved. There were seven automated review findings (Codex). They were
+triaged by the rule in CLAUDE.md (Greg, 2026-10-10): fix a finding that
+changes a real figure or breaks a documented contract on a path a caller
+uses; reply to an isolated edge condition and leave the code as it is.
+
+### A23.2 Fixed (Claude's reading of the rule; Greg may reverse any of it)
+
+- **Gap crossings** (`logistics.route`). A route must take at least one edge.
+  Two complexes one foundation apart share their gap tiles, and the
+  prototype accepted a one-tile "route" there with no capacity check, no
+  reserved tile and zero distance: a 10-lane connection was served across a
+  1 F gap. The connection now crosses along a gap edge, which is
+  capacity-checked (1 F holds 3 lanes) and reserved like any other. This
+  supersedes A21.6's "the engine reproduces the prototype exactly". On the
+  Dune incumbent, six such connections (537.48 items/min) each take exactly
+  one 8 m edge, and nothing else moves:
+  - internal transport 185,727.025 item-m/min (prototype 181,427.185), equal
+    to the prototype's figure + 8 m x 537.48;
+  - ingress 28,894.548, unchanged;
+  - corridors 1,696 m (prototype 1,672), 696 m primary, 224 m wide, 239 tiles
+    (prototype 234).
+
+  The prototype's own figures stay pinned by its reproduction, which runs its
+  own code.
+- **States never summed, also when resizing** (`logistics.route`). An
+  edge's width is the largest single-state load over every state it already
+  carries and the incoming one, not only the incoming connection's states
+  (A21.5's documented sizing).
+- **Footprint** (`logistics.route`). The footprint is the union of the
+  current strips. A widened edge may shift its strip, and the tiles it
+  leaves no longer count toward `corridor_tiles` or the reuse discount.
+- **Hard constraints before the objective** (`refine.rank`, `refine.better`).
+  A feasible candidate beats an infeasible one; among infeasible ones, fewer
+  unserved connections first; then the declared objective. An infeasible
+  start, whose unrouted connections cost nothing, no longer blocks a
+  feasible repair.
+- **Partial modules** (`floors.arrange`). A module's identity is (process,
+  machines in it), so a partial module may stand on any floor. For 17
+  constructors on columns of heights (2, 1) with 170/min external traffic,
+  the external index is 120, not the 960 the fixed slot order gave.
+- **`localize` after `merge`** (`grouping.localize`). The supplier's share is
+  taken from the complex that holds it, not one named after the process. A
+  supplier already split over several complexes is refused by name.
+
+### A23.3 Left as it is, with a reply
+
+- **The `local_first` residual tolerance** (`grouping._split_flows`). A
+  remote residual below 1e-6 of the supplier's output is treated as
+  floating-point noise. The reviewer's case (0.5/min against 1,000,000/min)
+  is an isolated edge condition with no caller near it.
+
+### A23.4 Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`)
+
+- New regression tests in `tests/test_physical_factory_engine.py` and
+  `test_physical_factory_contracts.py` cover each fix; the Dune test pins the
+  corrected figures and their exact relation to the prototype's.
+- Mutation-checked: summing over the incoming states only, accepting a
+  zero-edge route, a footprint that only grows, and objective-only
+  acceptance each fail a test. The footprint case uses seeded terrain on
+  which a widened strip really shifts.
+- Container suite: 1769 passed, 1 skipped.

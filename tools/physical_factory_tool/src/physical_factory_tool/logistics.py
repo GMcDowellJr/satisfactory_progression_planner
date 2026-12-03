@@ -8,7 +8,14 @@ distinct (A21.2): regional connectivity (`corridor_tool`, mode-neutral,
 unchanged), these factory reservations, and detailed routing (future).
 
 Method (generalised from the 2026-11-30 prototype `dune_corridor_revised.py`,
-whose numbers this reproduces exactly on its inputs; tests/test_physical_factory_dune.py):
+whose numbers this reproduced exactly on its inputs until three corrections
+from the PR #17 review, 2026-12-03: a route takes at least one edge, so two
+complexes one foundation apart are joined across their gap with a
+capacity-checked, reserved strip instead of a free zero-length route; an
+edge's width is the largest single-state load over every state it carries;
+the footprint is the union of the current strips. On the prototype's
+incumbent only the first moves a figure, and by exactly one 8 m edge per gap
+connection; tests/test_physical_factory_dune.py):
 
 - connections are routed one at a time, largest first (ties keep input
   order), by Dijkstra over 4-connected passable tiles not covered by a
@@ -158,18 +165,24 @@ def route(terrain: TerrainGrid, rects: dict[str, tuple[int, int, int, int]],
         need = dict(c.lanes)
         starts = point_ports(*c.source[1:]) if c.is_ingress else boundary(c.source[1])
         ends = set(boundary(c.sink))
-        d = {a: 0 for a in starts}
+        # Search states are (tile, moved). A route must take at least one
+        # edge, so a start tile that is also an end tile (two complexes one
+        # foundation apart share their gap) is not a route by itself: the
+        # connection crosses the gap along an edge, which is capacity-checked
+        # and reserves its strip like any other (PR #17 review).
+        d = {(a, 0): 0 for a in starts}
         prev: dict = {}
-        heap = [(0, a) for a in starts]
+        heap = [(0, (a, 0)) for a in starts]
         heapq.heapify(heap)
         found = None
         choice: dict = {}
         while heap:
-            v, a = heapq.heappop(heap)
-            if v != d[a]:
+            v, st = heapq.heappop(heap)
+            if v != d[st]:
                 continue
-            if a in ends:
-                found = a
+            a, moved = st
+            if moved and a in ends:
+                found = st
                 break
             x, y = a
             for b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
@@ -177,7 +190,9 @@ def route(terrain: TerrainGrid, rects: dict[str, tuple[int, int, int, int]],
                     continue
                 key = _edge(a, b)
                 cur = net.loads.get(key, {})
-                peak = max((cur.get(s, 0) + n for s, n in need.items()), default=0)
+                # the largest single-state load over EVERY state the edge
+                # carries, not only the incoming connection's states
+                peak = max((cur.get(s, 0) + need.get(s, 0) for s in set(cur) | set(need)), default=0)
                 k = math.ceil(peak / lanes_per)
                 if k > policy.max_width_F:
                     continue
@@ -192,23 +207,27 @@ def route(terrain: TerrainGrid, rects: dict[str, tuple[int, int, int, int]],
                 step = (base + policy.elevation_weight * abs(mean[y, x] - mean[b[1], b[0]])
                         + pen + policy.new_tile_weight * len(s - net.footprint))
                 nv = v + step
-                if nv < d.get(b, 1e99):
-                    d[b] = nv
-                    prev[b] = a
-                    heapq.heappush(heap, (nv, b))
+                nb = (b, 1)
+                if nv < d.get(nb, 1e99):
+                    d[nb] = nv
+                    prev[nb] = st
+                    heapq.heappush(heap, (nv, nb))
         path = []
         if found is not None:
-            path = [found]
-            while path[-1] in prev:
-                path.append(prev[path[-1]])
-            path.reverse()
+            states = [found]
+            while states[-1] in prev:
+                states.append(prev[states[-1]])
+            path = [t for t, _ in reversed(states)]
             for a, b in zip(path, path[1:]):
                 key = _edge(a, b)
                 loads = net.loads.setdefault(key, {})
                 for s, n in need.items():
                     loads[s] = loads.get(s, 0) + n
                 net.strips[key] = choice[key]
-                net.footprint.update(choice[key])
+            # The footprint is the union of the CURRENT strips: a widened edge
+            # may shift its strip, and the tiles it left are no longer
+            # reserved (PR #17 review).
+            net.footprint = set().union(*net.strips.values()) if net.strips else set()
         net.paths.append((c, path))
     # restore input order for reporting
     pos = {id(c): i for i, c in enumerate(connections)}

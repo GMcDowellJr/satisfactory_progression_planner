@@ -205,6 +205,9 @@ Current, in force:
   - **A22** (2026-12-03: the node-purity setting as a scenario key, its six values
     in A22.6; new record versions; A22.7 shifts stop at the ends, wells and geysers
     unaffected; A22.8 neighborhoods follow it, `neighborhoods/2`);
+  - **A23** (2026-12-03: physical-engine corrections from the PR #17 review;
+    gap crossings reserved, so the Dune figures move by one edge per gap
+    connection);
   - A12: only Greg's stated facts in A12.2; A12.3 is a proposal.
 - `demand_expansion_scope_and_site_capacity.md`: A5 and A6 (in-game reads,
   post-reframe).

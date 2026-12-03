@@ -131,6 +131,25 @@ def evaluate(cid: str, origin: str, rows: np.ndarray, prob: PlacementProblem,
     return Candidate(cid, origin, rows.copy(), net, m, not reasons, reasons, objective.value(m))
 
 
+def rank(c: Candidate) -> tuple:
+    """Hard constraints before the objective (PR #17 review): any feasible
+    candidate beats any infeasible one; among infeasible ones, fewer unserved
+    connections first; then the declared objective. An infeasible start is
+    therefore replaced by the first feasible repair found, whatever its score
+    (an unserved connection adds no distance, so an infeasible layout can
+    score deceptively low)."""
+    return (0 if c.feasible else 1, int(c.metrics.get("unserved", 0)), c.objective)
+
+
+def better(a: Candidate, b: Candidate) -> bool:
+    """Strictly better than the incumbent: a different feasibility or unserved
+    count decides; on equal footing the objective must improve."""
+    ra, rb = rank(a), rank(b)
+    if ra[:2] != rb[:2]:
+        return ra[:2] < rb[:2]
+    return ra[2] < rb[2] - 1e-9
+
+
 def refine(start: Candidate, prob: PlacementProblem, ppol: PlacementPolicy, terrain: TerrainGrid,
            connections, cpol: CorridorPolicy, objective: Objective, states: tuple[str, ...], *,
            rounds: int, moves_per_complex: int, reserved=None) -> RefineResult:
@@ -161,15 +180,14 @@ def refine(start: Candidate, prob: PlacementProblem, ppol: PlacementPolicy, terr
                                 terrain, connections, cpol, objective, states, ppol.gap_F, reserved)
                 res.evaluated.append(cand)
                 tried.append(cand)
-            feasible = [t for t in tried if t.feasible]
-            best = min(feasible, key=lambda t: t.objective) if feasible else None
-            take = best is not None and best.objective < inc.objective - 1e-9
+            best = min(tried, key=rank) if tried else None
+            take = best is not None and better(best, inc)
             for t in tried:
                 if take and t is best:
                     continue
-                reason = ("; ".join(t.infeasible_reasons) if not t.feasible else
+                reason = ("; ".join(t.infeasible_reasons) if not t.feasible and not take else
                           "no better than the incumbent" if not take else
-                          "feasible, not the best move for this complex")
+                          "not the best move for this complex")
                 res.rejected.append((rnd, prob.complex_ids[i], t.candidate_id, t.objective, reason))
             if take:
                 res.accepted.append((rnd, prob.complex_ids[i], best.candidate_id, best.objective))

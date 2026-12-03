@@ -174,3 +174,23 @@ def test_every_split_conserves_every_flow_per_state():
             for s, r in p.rate_per_min:
                 tot[s] = tot.get(s, 0.0) + r
         assert tot["half"] == pytest.approx(tot["steady"] / 2)
+
+
+def test_localising_works_after_a_merge():
+    """PR #17 review: the supplier's share is taken from the complex that holds
+    it, not from one named after the process."""
+    inp = parse_inputs(_screws_doc())
+    merged = grp.merge(grp.per_process(inp), ["screw", "rip"], "mixed")
+    decl = grp.localize(inp, merged, "screw", ["rotor"], "steady")
+    g = grp.resolve(inp, decl)                       # refused if production were invented
+    share = {c.complex_id: sum(a.machine_equivalents for a in c.allocations if a.process_id == "screw")
+             for c in g.complexes}
+    assert share["mixed"] == pytest.approx(7.5) and share["rotor"] == pytest.approx(2.5)
+
+
+def test_localising_a_supplier_split_over_complexes_is_refused():
+    inp = parse_inputs(_screws_doc())
+    once = grp.localize(inp, grp.per_process(inp), "screw", ["rip"], "steady")
+    with pytest.raises(grp.GroupingError, match="allocated in 2 complexes"):
+        grp.localize(inp, once, "screw", ["rotor"], "steady")
+
