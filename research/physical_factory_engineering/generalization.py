@@ -54,12 +54,12 @@ CASES = [
 
 def factory_doc(socket_ids, tier, r, mix, milestones=()):
     return {
-        "schema": "factory-inputs/1", "world_config_id": "default_502094",
+        "schema": "factory-inputs/2", "world_config_id": "default_502094",
         "playthrough": {"through_tier": tier, "milestones": list(milestones), "research": [], "alternates": []},
         "scenario": {"recipe_input_multiplier": r, "machine_power_multiplier": 1.0,
                      "project_assembly_requirement_multiplier": 1.0,
                      # no fluid input in these chains below 1x; declared as the legacy floor of 1 m3
-                     "fluid_input_floor": None if r >= 1 else 1.0, "fluid_rounding_unit": "mL"},
+                     "fluid_input_floor": None if r >= 1 else 1.0, "fluid_rounding_unit": "mL", "all_nodes_pure": False},
         "site": {"label": "generalization", "socket_ids": list(socket_ids), "supply": [], "pumps_water": False},
         "goal_mix": [{"item_id": i, "units": u} for i, u in mix],
         "goal": "balanced", "power_mode": "report_need", "power_statistic": "mean",

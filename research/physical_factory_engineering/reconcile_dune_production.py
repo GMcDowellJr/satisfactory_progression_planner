@@ -19,13 +19,10 @@ express, and compares machines per product:
 
     python research/physical_factory_engineering/reconcile_dune_production.py OUT.csv [--all-pure]
 
---all-pure EMULATES the game's advanced setting that makes every resource
-node Pure (Greg, 2026-12-01: it is a game setting like the R/P/E
-multipliers, i.e. scenario, not world data; reframe A21.10). The repository
-has no such scenario key yet, so this research driver replaces the purity of
-every `resource_node` socket the one socket reader returns. Wells, cores and
-geysers are left as they are, because whether the setting touches them is
-not established here. Research only: nothing in tools/ does this.
+--all-pure declares the game's advanced all-Pure setting: `scenario.all_nodes_pure`
+true in the factory-inputs/2 document (reframe A22). Until 2026-12-03 this
+driver emulated it by rewriting socket purities (A21.10); the scenario key
+reproduces that emulation's outputs exactly.
 """
 from __future__ import annotations
 
@@ -69,21 +66,10 @@ PRODUCT = {"Desc_IronIngot_C": "Iron Ingot (Iron Alloy)", "Desc_CopperIngot_C": 
            "Desc_ModularFrameHeavy_C": "Heavy Modular Frame"}
 
 
-def _all_pure(load):
-    import dataclasses
-
-    def wrapped(*a, **k):
-        return tuple(dataclasses.replace(s, purity="pure") if s.source_kind == "resource_node" else s
-                     for s in load(*a, **k))
-    return wrapped
-
-
 def main(argv=None) -> int:
     args = list(argv or sys.argv[1:])
     all_pure = "--all-pure" in args
     out = pathlib.Path([a for a in args if not a.startswith("--")][0])
-    if all_pure:
-        site_card.load_sockets = _all_pure(site_card.load_sockets)
     sockets = site_card.load_sockets(REPO, "default_502094")
     by = {s.socket_id: s for s in sockets}
     ids = [i for i in site_card.sockets_within(sockets, 3800, 2550, 300)
@@ -91,6 +77,10 @@ def main(argv=None) -> int:
     doc = factory_doc(ids, 4, 0.25, [(SP, 10), (VF, 24), (AW, 3)])
     doc["playthrough"]["alternates"] = ALTERNATES
     doc["target_scale"] = 10.0
+    doc["scenario"]["all_nodes_pure"] = all_pure
+    from production_adapter.scenario import Scenario
+    sockets = site_card.under_scenario(sockets, Scenario(**doc["scenario"]), ids)   # for the printout
+    by = {s.socket_id: s for s in sockets}
     run = FR.run_inputs(doc, REPO)
     rec = json.loads(json.dumps(FR.record(run), default=str))
     from production_adapter import load
@@ -126,7 +116,7 @@ def main(argv=None) -> int:
     scratch = out.parent / f"dune_reconciled_runs{tag}"
     scratch.mkdir(exist_ok=True)
     label = "Dune crater, live plan at the handoff targets (SP 100, VF 240, AW 30)" + (
-        ", every node Pure (emulated setting)" if all_pure else "")
+        ", all nodes Pure (scenario.all_nodes_pure)" if all_pure else "")
     decl = declarations(label, region_around(pts))
     inputs, _ = run_case(scratch, f"dune_reconciled{tag}_centralised", "per-process complexes", rec, decl, phys_rows)
     inp = parse_inputs(inputs)
