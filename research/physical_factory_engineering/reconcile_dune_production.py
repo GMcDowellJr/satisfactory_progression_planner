@@ -19,8 +19,8 @@ express, and compares machines per product:
 
     python research/physical_factory_engineering/reconcile_dune_production.py OUT.csv [--all-pure]
 
---all-pure declares the game's advanced all-Pure setting: `scenario.all_nodes_pure`
-true in the factory-inputs/2 document (reframe A22). Until 2026-12-03 this
+--all-pure declares the game's node-purity setting "all_pure":
+`scenario.node_purity` in the factory-inputs/2 document (reframe A22). Until 2026-12-03 this
 driver emulated it by rewriting socket purities (A21.10); the scenario key
 reproduces that emulation's outputs exactly.
 """
@@ -77,7 +77,7 @@ def main(argv=None) -> int:
     doc = factory_doc(ids, 4, 0.25, [(SP, 10), (VF, 24), (AW, 3)])
     doc["playthrough"]["alternates"] = ALTERNATES
     doc["target_scale"] = 10.0
-    doc["scenario"]["all_nodes_pure"] = all_pure
+    doc["scenario"]["node_purity"] = "all_pure" if all_pure else "default"
     from production_adapter.scenario import Scenario
     sockets = site_card.under_scenario(sockets, Scenario(**doc["scenario"]), ids)   # for the printout
     by = {s.socket_id: s for s in sockets}
@@ -116,7 +116,7 @@ def main(argv=None) -> int:
     scratch = out.parent / f"dune_reconciled_runs{tag}"
     scratch.mkdir(exist_ok=True)
     label = "Dune crater, live plan at the handoff targets (SP 100, VF 240, AW 30)" + (
-        ", all nodes Pure (scenario.all_nodes_pure)" if all_pure else "")
+        ", node purity all_pure (scenario.node_purity)" if all_pure else "")
     decl = declarations(label, region_around(pts))
     inputs, _ = run_case(scratch, f"dune_reconciled{tag}_centralised", "per-process complexes", rec, decl, phys_rows)
     inp = parse_inputs(inputs)

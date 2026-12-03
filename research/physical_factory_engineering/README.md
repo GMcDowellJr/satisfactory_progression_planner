@@ -18,7 +18,7 @@ Background research, preserved. Nothing in `tools/` imports it
 | `make_dune_fixture.py` | Writes `tests/fixtures/physical/dune_prototype_{inputs,layout}.json`: the prototype as a declared `physical-inputs/1` |
 | `reconcile_dune_production.py` | The inherited schedule against the live factory planner at the handoff's targets; then the engine on that plan, with Screws centralised and localised |
 | `generalization.py` | The engine over the biome cases (live plans from `factory_run`) |
-| `generalization/` | Their summaries: `summary.csv`, `dune_production_reconciliation.csv`, `dune_reconciled_physical.csv`, and the `_all_pure` variants (the game's all-Pure setting, `scenario.all_nodes_pure` since A22; emulated before it, A21.10, with identical results) |
+| `generalization/` | Their summaries: `summary.csv`, `dune_production_reconciliation.csv`, `dune_reconciled_physical.csv`, and the `_all_pure` variants (the game's node-purity setting "all_pure", `scenario.node_purity` since A22; emulated before it, A21.10, with identical results) |
 
 `.gitattributes` marks `handoff/**` `-text`, so the CRLF CSVs are stored as
 delivered and the archive manifest still verifies: 60 of 60 present files
