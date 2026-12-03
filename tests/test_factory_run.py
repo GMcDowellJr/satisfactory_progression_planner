@@ -45,7 +45,7 @@ def _doc(*, tier=3, milestones=(), sockets=ROCKY_A, mix=MIX, target=None, mode="
                         "alternates": []},
         "scenario": {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
                      "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-                     "fluid_rounding_unit": "mL", "all_nodes_pure": False},
+                     "fluid_rounding_unit": "mL", "node_purity": "default"},
         "site": {"label": "rocky", "socket_ids": list(sockets), "supply": [], "pumps_water": False},
         "goal_mix": [{"item_id": i, "units": 1} for i in mix],
         "goal": "balanced", "power_mode": mode, "power_statistic": "mean",

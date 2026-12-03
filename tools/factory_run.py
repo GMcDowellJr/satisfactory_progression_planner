@@ -31,7 +31,7 @@ the socket plan carries exactly the extraction power the solve accounted for.
 Stated on every report.
 
 Input: `factory-inputs/2` (every key required, unknown keys refused, like
-portfolio-inputs/3; /2 is /1 plus `scenario.all_nodes_pure`, reframe A22, and
+portfolio-inputs/3; /2 is /1 plus `scenario.node_purity`, reframe A22, and
 /1 is refused by name). Output: `factory-plan/1`. The run-plan track (R9)
 writes factory-inputs/2 documents; a hand-written one is the run-time path.
 
@@ -83,7 +83,7 @@ import site_card  # noqa: E402
 
 INPUTS_SCHEMA = "factory-inputs/2"
 #: Older versions, refused by name with what to change (never read as /2).
-PAST_INPUTS = {"factory-inputs/1": "it has no scenario.all_nodes_pure (reframe A22); add \"all_nodes_pure\": false to run it as before, or true for the game's all-Pure setting, and set schema " + INPUTS_SCHEMA}
+PAST_INPUTS = {"factory-inputs/1": "it has no scenario.node_purity (reframe A22); add \"node_purity\": \"default\" to run it as before, or the game's setting (all_pure, mostly_pure, average, mostly_impure, all_impure), and set schema " + INPUTS_SCHEMA}
 PLAN_SCHEMA = "factory-plan/1"
 INPUT_KEYS = ("schema", "world_config_id", "playthrough", "scenario", "site", "goal_mix",
               "goal", "power_mode", "power_statistic", "grid_mw", "spare_mw", "target_scale",
@@ -93,7 +93,7 @@ PLAYTHROUGH_KEYS = ("through_tier", "milestones", "research", "alternates")
 SITE_KEYS = ("label", "socket_ids", "supply", "pumps_water")
 SCENARIO_KEYS = ("recipe_input_multiplier", "machine_power_multiplier",
                  "project_assembly_requirement_multiplier", "fluid_input_floor",
-                 "fluid_rounding_unit", "all_nodes_pure")
+                 "fluid_rounding_unit", "node_purity")
 POWER_MODES = ("grid", "report_need")
 FORM_SOLID = "solid"  # items.csv `form`: solid | liquid | gas
 
@@ -243,7 +243,7 @@ def run_factory(
                               "playthrough state; the plan could not be built")
     _, rates = load_logistics(repo)
     tables = load_power_tables(repo)
-    # reframe A22: the all-Pure setting, applied to the site's extracted sockets
+    # reframe A22: the node-purity setting, applied to the site's extracted sockets
     sockets = site_card.under_scenario(site_card.load_sockets(repo, world_config_id), scenario,
                                        socket_ids)
     by_id = {s.socket_id: s for s in sockets}

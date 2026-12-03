@@ -1786,3 +1786,51 @@ migration that would break the "every key required" rule.
 - Wells and geysers under the setting (A22.2).
 - Whether `neighborhoods/1` should take a scenario so its counts can follow
   the setting.
+
+### A22.6 Correction, 2026-12-03: the setting has six values, not two
+
+Stated by Greg, 2026-12-03: "Node purity options are all pure, mostly pure
+(all nodes increase by one level), default, average (all normal), mostly
+impure (all decrease by one level), and all impure."
+
+A22.3 built a true/false `all_nodes_pure`, which modelled only "all pure".
+Superseded as follows. A22.2 (option A; wells and geysers undecided) stands.
+
+- **`Scenario.node_purity`**, one of `NODE_PURITY_SETTINGS`: `all_pure`,
+  `mostly_pure`, `default`, `average`, `mostly_impure`, `all_impure`, in
+  Greg's order. Anything else is refused by name.
+- **`Scenario.socket_purity(socket_id, source_kind, purity)`**, the rule:
+  - `default` keeps the configured purity;
+  - `all_pure`, `average` and `all_impure` fix every resource node at Pure,
+    Normal or Impure;
+  - `mostly_pure` and `mostly_impure` move every resource node one level up
+    or down. **Claude's reading, Greg may reverse it:** the shift stops at
+    the ends, so Pure stays Pure under "mostly pure" and Impure stays Impure
+    under "mostly impure", since there is no level beyond either;
+  - a well satellite under any value but `default` is refused by name.
+- **The records keep their new versions.** `factory-inputs/2`,
+  `run-inputs/2` and `portfolio-inputs/3` carry `node_purity` in place of
+  `all_nodes_pure`. Those versions had not reached the default branch (PR #17
+  open), so they were corrected rather than bumped again. A document written
+  with `all_nodes_pure` in the meantime is refused by name as an unknown key.
+- **CLIs and pages.** `--node-purity CHOICE` replaces `--all-nodes-pure`. The
+  pages offer the six values with no pre-filled choice: the planner reads
+  them from `planner_catalog` (`node_purity_settings`), and the picker's
+  constant is pinned to `NODE_PURITY_SETTINGS`.
+
+Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`):
+
+- `tests/test_node_purity.py` (30 tests, replacing `test_all_nodes_pure.py`).
+  Every setting is checked against every level from Greg's wording.
+- On Rocky district A, whose sockets are all Normal, the portfolio iron cap
+  is 360/min under `default` and `average`, 720 under `mostly_pure` and
+  `all_pure`, and 180 under `mostly_impure` and `all_impure`. The factory
+  scale orders the same way.
+- Mutation-checked: reversing the shift direction fails 5 tests, and
+  skipping the per-site application fails 7.
+- Chromium with Pyodide: both pages list the six values. In-browser Python
+  runs a `mostly_impure` `factory-inputs/2` at 7.742, the container's figure
+  (15.484 under `default`).
+- The research Dune driver declares `node_purity: all_pure`, and its outputs
+  are unchanged.
+- Container suite: 1751 passed, 1 skipped.

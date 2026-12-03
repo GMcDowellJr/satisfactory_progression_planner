@@ -177,7 +177,8 @@ const POWER_MODES = ["grid", "report_need"];             // portfolio_run.POWER_
 const GOALS = ["balanced", "resources", "power", "buildings"];  // site_card.GOALS
 const EXTRACTORS = ["Build_FrackingExtractor_C", "Build_MinerMk1_C", "Build_MinerMk2_C", "Build_MinerMk3_C", "Build_OilPump_C", "Build_WaterPump_C"];  // gamedata extraction rates
 const FLUID_ROUNDING = ["m3", "mL", null];              // scenario.FLUID_ROUNDING_VARIANTS
-const SCENARIO_KEYS = ["recipe_input_multiplier", "machine_power_multiplier", "project_assembly_requirement_multiplier", "input_amount_floor", "fluid_rounding_unit", "all_nodes_pure"];  // Scenario fields
+const NODE_PURITY = ["all_pure", "mostly_pure", "default", "average", "mostly_impure", "all_impure"];  // scenario.NODE_PURITY_SETTINGS (A22)
+const SCENARIO_KEYS = ["recipe_input_multiplier", "machine_power_multiplier", "project_assembly_requirement_multiplier", "input_amount_floor", "fluid_rounding_unit", "node_purity"];  // Scenario fields
 const ORDERS = ["most_types_first", "seed_id"];         // neighborhoods.ORDERS
 // precomputed exports shipped beside this page: the starting point (Greg 2026-10-23 15:36, A10)
 const DEFAULT_EXPORT = { "path": "precomputed/neighborhoods_v020.json", "label": "precomputed, v0.20 policy" };
@@ -365,7 +366,7 @@ const FIELDS = [
   ["project_assembly_requirement_multiplier", "Project Assembly ×", "number", "num"],
   ["input_amount_floor", "Input floor below 1× (blank, or 1 = fluids at 1 m³; solids are always 1)", "text", "numornull"],
   ["fluid_rounding_unit", "Fluid rounding unit", FLUID_ROUNDING.map(v => v === null ? "none" : v), "choice"],
-  ["all_nodes_pure", "All nodes Pure (advanced game setting, reframe A22; resource-well satellites are refused under it)", ["off", "on"], "choice"],
+  ["node_purity", "Node purity (advanced game setting, reframe A22; resource-well satellites are refused under any but default)", NODE_PURITY, "choice"],
   ["declared_recipes", "Declared recipes (display names, ; separated; blank = none)", "text", "names"],
 ];
 // fields where blank is itself a declaration (none), so they are never "missing"
@@ -412,7 +413,6 @@ function parse(key, kind, raw) {
   if (kind === "names") return s === "" ? [] : s.split(";").map(x => x.trim()).filter(Boolean);
   if (kind === "choice") {
     if (s === "") throw "a choice";
-    if (key === "all_nodes_pure") return s === "on";
     return key === "fluid_rounding_unit" && s === "none" ? null : s;
   }
   if (s === "") throw "text"; return s;
@@ -480,7 +480,6 @@ $("infile").addEventListener("change", ev => readFile(ev.target, (text, src) => 
   for (const k of SCENARIO_KEYS) {
     const v = d.scenario[k];
     form[k] = k === "fluid_rounding_unit" ? (v === null ? "none" : v)
-            : k === "all_nodes_pure" ? (v === true ? "on" : v === false ? "off" : "")
             : v === null ? "" : String(v);
   }
   extractors = d.extractors.map(e => ({ ...e }));

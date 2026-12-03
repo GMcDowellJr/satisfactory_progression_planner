@@ -95,11 +95,13 @@ def test_picker_scenario_fields_and_fluid_rounding():
 
     # The picker writes portfolio-inputs/3, whose scenario keys are pinned in
     # portfolio_run (R4, 2026-11-17: Scenario gained fluid_input_floor, /2 did
-    # not; A22, 2026-12-03: /3 adds all_nodes_pure); each is still a Scenario field.
+    # not; A22, 2026-12-03: /3 adds node_purity); each is still a Scenario field.
     keys = _picker("SCENARIO_KEYS")
     assert keys == list(_module("portfolio_run").SCENARIO_KEYS_V3)
     assert set(keys) <= {f.name for f in dataclasses.fields(Scenario)}
     assert _picker("FLUID_ROUNDING") == list(FLUID_ROUNDING_VARIANTS)
+    from production_adapter.scenario import NODE_PURITY_SETTINGS
+    assert _picker("NODE_PURITY") == list(NODE_PURITY_SETTINGS)
 
 
 def test_picker_reads_no_world_files():

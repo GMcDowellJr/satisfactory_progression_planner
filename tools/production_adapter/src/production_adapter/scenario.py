@@ -51,16 +51,25 @@ _ML_PER_M3 = 1000
 SOLID_INPUT_FLOOR = 1
 
 
-#: The one socket kind the all-Pure setting is known to cover. Greg, 2026-12-03
-#: (reframe A22): every resource node reads Pure under the setting; whether it
-#: also covers resource-well satellites and geysers is not yet known, so those
-#: are refused under the setting rather than guessed (`node_purity`).
-ALL_PURE_KINDS = ("resource_node",)
-PURE = "pure"
+#: Purity levels, lowest first (extraction_rates.csv `purity`).
+PURITY_LEVELS = ("impure", "normal", "pure")
+#: The game's advanced node-purity setting, as Greg stated it 2026-12-03
+#: (reframe A22.6): all pure; mostly pure (every node up one level); default;
+#: average (every node normal); mostly impure (every node down one level); all
+#: impure. Each maps a configured purity to the one the node yields at. A
+#: level shift stops at the ends: "up one" from pure stays pure, "down one"
+#: from impure stays impure (there is no level beyond either).
+NODE_PURITY_SETTINGS = ("all_pure", "mostly_pure", "default", "average", "mostly_impure", "all_impure")
+_SHIFT = {"mostly_pure": 1, "mostly_impure": -1}
+_FIXED = {"all_pure": "pure", "average": "normal", "all_impure": "impure"}
+#: The one socket kind the setting is known to cover. Whether it also covers
+#: resource-well satellites and geysers is not known (Greg, 2026-12-03), so a
+#: well satellite under any setting but "default" is refused, not guessed.
+SETTING_KINDS = ("resource_node",)
 
 
 class NodePurityUndecided(ValueError):
-    """The all-Pure setting meets a socket kind it may or may not cover (A22)."""
+    """The node-purity setting meets a socket kind it may or may not cover (A22)."""
 
 
 class FluidFloorUndeclared(ValueError):
@@ -119,15 +128,16 @@ class Scenario:
         figure computed under it is unchanged. 0 (solids allowed to reach zero)
         contradicts A5.1 and any other value never had a reading; both are
         refused by name. New callers declare `fluid_input_floor`.
-    all_nodes_pure
-        The game's advanced setting that makes every resource node Pure. A
-        scenario setting like R/P/E, not world data (Greg, 2026-12-01, reframe
-        A21.10; adopted as a scenario key in A22, Greg 2026-12-03): canonical
-        and configured purities stay as extracted, and `node_purity` applies
-        the setting where a socket's purity becomes an extraction rate. False
-        leaves every purity as the world configuration assigns it. Not part of
-        `is_canonical`, which is about recipe, power and Project Assembly
-        values; purity never touches a recipe.
+    node_purity
+        The game's advanced node-purity setting, one of NODE_PURITY_SETTINGS.
+        A scenario setting like R/P/E, not world data (Greg, 2026-12-01,
+        reframe A21.10; a scenario key in A22, its six values A22.6):
+        canonical and configured purities stay as extracted, and
+        `socket_purity` applies the setting where a socket's purity becomes an
+        extraction rate. "default" leaves every purity as the world
+        configuration assigns it. Not part of `is_canonical`, which is about
+        recipe, power and Project Assembly values; purity never touches a
+        recipe.
     """
 
     recipe_input_multiplier: float = 1.0
@@ -136,11 +146,11 @@ class Scenario:
     input_amount_floor: float | None = None
     fluid_rounding_unit: str | None = FLUID_ROUNDING_UNIT
     fluid_input_floor: float | None = None
-    all_nodes_pure: bool = False
+    node_purity: str = "default"
 
     def __post_init__(self) -> None:
-        if not isinstance(self.all_nodes_pure, bool):
-            raise TypeError(f"all_nodes_pure must be true or false, got {self.all_nodes_pure!r}")
+        if self.node_purity not in NODE_PURITY_SETTINGS:
+            raise ValueError(f"node_purity must be one of {NODE_PURITY_SETTINGS}, got {self.node_purity!r}")
         if self.fluid_rounding_unit not in FLUID_ROUNDING_VARIANTS:
             raise ValueError(
                 f"fluid_rounding_unit must be one of {FLUID_ROUNDING_VARIANTS}, "
@@ -237,25 +247,30 @@ class Scenario:
                 scaled = floor
         return float(scaled)
 
-    def node_purity(self, socket_id: str, source_kind: str, purity: str) -> str:
+    def socket_purity(self, socket_id: str, source_kind: str, purity: str) -> str:
         """The purity an EXTRACTED socket yields at under this scenario (A22).
 
-        Without the setting, the purity the world configuration assigns. With
-        it, Pure for a resource node. For any other kind it refuses by name:
+        "default": the purity the world configuration assigns. Otherwise, for
+        a resource node, the setting's mapping (fixed level, or one level up
+        or down, stopping at the ends). For any other kind it refuses by name:
         whether the setting covers resource-well satellites (or geysers) is
         not known (Greg, 2026-12-03), and guessing either way would move a
-        figure. Callers pass only sockets they extract; a site that does not
-        extract a well is unaffected.
+        figure. Callers pass only sockets they extract.
         """
-        if not self.all_nodes_pure:
+        if self.node_purity == "default":
             return purity
-        if source_kind in ALL_PURE_KINDS:
-            return PURE
-        raise NodePurityUndecided(
-            f"{socket_id}: a {source_kind} under all_nodes_pure. Whether the game's all-Pure "
-            "setting covers this kind is not decided (reframe A22); leave the socket out of "
-            "the site, or run without the setting"
-        )
+        if source_kind not in SETTING_KINDS:
+            raise NodePurityUndecided(
+                f"{socket_id}: a {source_kind} under node_purity {self.node_purity!r}. Whether "
+                "the game's node-purity setting covers this kind is not decided (reframe A22); "
+                "leave the socket out of the site, or run with node_purity \"default\""
+            )
+        if purity not in PURITY_LEVELS:
+            raise ValueError(f"{socket_id}: unknown purity {purity!r}")
+        if self.node_purity in _FIXED:
+            return _FIXED[self.node_purity]
+        k = PURITY_LEVELS.index(purity) + _SHIFT[self.node_purity]
+        return PURITY_LEVELS[max(0, min(len(PURITY_LEVELS) - 1, k))]
 
     def apply_output_rate(self, rate_per_min: float) -> float:
         """Identity. Present so callers never have to remember the asymmetry."""
@@ -294,7 +309,7 @@ class Scenario:
 
     def canonical(self) -> "Scenario":
         """The unmodified scenario, for computing `PowerReport.canonical_mw`."""
-        # all_nodes_pure is dropped with the rest: this serves
+        # node_purity is dropped with the rest: this serves
         # PowerReport.canonical_mw, the machines' draw at 1x, which purity
         # never changes.
         return Scenario(fluid_rounding_unit=self.fluid_rounding_unit)

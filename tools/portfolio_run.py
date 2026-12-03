@@ -73,7 +73,7 @@ when the record was made (null from record() unless supplied; export()
 always supplies it).
 
 **Inputs (`--inputs PATH`, 2026-10-23, handoff 14:48 action 2).** A
-portfolio-inputs/3 document (/1 plus `power_mode`, A11; /3 adds `scenario.all_nodes_pure`,
+portfolio-inputs/3 document (/1 plus `power_mode`, A11; /3 adds `scenario.node_purity`,
 A22) declares the whole run: sites by socket id (as
 the picker, tools/site_planner_web/picker.html, writes them), every other
 input, and the full Scenario. Every key is required and unknown keys are
@@ -111,6 +111,7 @@ for _src in ("production_adapter", "progression", "realization"):
 if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 
+from production_adapter.scenario import NODE_PURITY_SETTINGS  # noqa: E402
 from production_adapter import (  # noqa: E402
     ExtractionSegment, PortfolioRequest, PortfolioResponse, PortfolioSite, PowerBalance,
     ResourceCap, Scenario, load,
@@ -303,7 +304,7 @@ def run(
         )
     data = load(repo, scenario)
     _, rates = load_logistics(repo)
-    # reframe A22: the all-Pure setting, applied to every site's extracted sockets
+    # reframe A22: the node-purity setting, applied to every site's extracted sockets
     sockets = site_card.under_scenario(site_card.load_sockets(repo, world_config_id), scenario,
                                        [sid for spec in specs for sid in spec.socket_ids])
     claimed: dict[str, str] = {}
@@ -785,18 +786,18 @@ def export(pr: PortfolioRun, data: ReferenceData, path: pathlib.Path,
 #: picker hands a run to portfolio_run as sites by socket id)
 INPUTS_SCHEMA = "portfolio-inputs/3"
 #: The scenario keys a /3 document carries: fixed, so the wire format does not
-#: follow `Scenario`'s fields. /3 is /2 plus `all_nodes_pure` (reframe A22: the
-#: game's all-Pure setting, a scenario key like R/P/E), nothing else. R4 (2026-11-17, reframe A15.2 B4) added
+#: follow `Scenario`'s fields. /3 is /2 plus `node_purity` (reframe A22: the
+#: game's node-purity setting, a scenario key like R/P/E), nothing else. R4 (2026-11-17, reframe A15.2 B4) added
 #: `Scenario.fluid_input_floor`; /2 still carries the legacy
 #: `input_amount_floor`, where null or 1 keep their meaning (1 = fluids at 1 m3;
 #: solids are floored at 1 below 1x by observation) and 0 is refused by Scenario.
 SCENARIO_KEYS_V3 = ("recipe_input_multiplier", "machine_power_multiplier",
                     "project_assembly_requirement_multiplier", "input_amount_floor",
-                    "fluid_rounding_unit", "all_nodes_pure")
+                    "fluid_rounding_unit", "node_purity")
 #: A11 added power_mode; a /1 document is refused by name (no default read in)
 PAST_INPUTS = {"portfolio-inputs/1": "it has no power_mode (A11); add \"power_mode\": \"grid\" to run it "
                                      "as before, or \"report_need\", and set schema " + "portfolio-inputs/2",
-               "portfolio-inputs/2": "it has no scenario.all_nodes_pure (reframe A22); add \"all_nodes_pure\": false to run it as before, or true for the game's all-Pure setting, and set schema " + "portfolio-inputs/3"}
+               "portfolio-inputs/2": "it has no scenario.node_purity (reframe A22); add \"node_purity\": \"default\" to run it as before, or the game's setting (all_pure, mostly_pure, average, mostly_impure, all_impure), and set schema " + "portfolio-inputs/3"}
 #: every key is required: an inputs document declares the whole run, so
 #: nothing here falls back to a default the reader did not see
 INPUT_KEYS = ("schema", "world_config_id", "tier", "declared_recipes", "scenario", "goal", "bill",
@@ -916,9 +917,9 @@ def main(argv=None) -> int:
     ap.add_argument("--extractor", action="append", type=site_card._extractor_arg)
     ap.add_argument("--clock", type=float)
     ap.add_argument("--recipe-multiplier", type=float)
-    ap.add_argument("--all-nodes-pure", action="store_const", const=True, default=None,
-                    help="the game's advanced all-Pure setting (reframe A22); absent: purities "
-                         "as the world configuration assigns them")
+    ap.add_argument("--node-purity", choices=NODE_PURITY_SETTINGS, default=None,
+                    help="the game's advanced node-purity setting (reframe A22); absent: "
+                         "default (purities as the world configuration assigns them)")
     ap.add_argument("--bill-phase", action="append", type=int)
     ap.add_argument("--bill-tier", action="append", type=int)
     ap.add_argument("--goal", choices=tuple(site_card.GOALS), help="default balanced")
@@ -937,7 +938,7 @@ def main(argv=None) -> int:
                     help="write the run as one JSON record here (schema portfolio-plan/1)")
     args = ap.parse_args(argv)
     run_flags = ("site", "world", "tier", "recipe", "extractor", "clock", "recipe_multiplier",
-                 "all_nodes_pure",
+                 "node_purity",
                  "bill_phase", "bill_tier", "goal", "supply", "water", "grid_mw", "spare_mw", "power")
     if args.inputs is not None:
         given = ["--" + f.replace("_", "-") for f in run_flags if getattr(args, f) is not None]
@@ -977,7 +978,7 @@ def main(argv=None) -> int:
         doc = inputs_doc(
             specs, world_config_id=world, tier=args.tier, declared_recipes=tuple(args.recipe or ()),
             scenario=Scenario(recipe_input_multiplier=args.recipe_multiplier,
-                              all_nodes_pure=bool(args.all_nodes_pure)),
+                              node_purity=args.node_purity or "default"),
             goal=args.goal or "balanced", bill_phases=tuple(args.bill_phase or ()),
             bill_tiers=tuple(args.bill_tier or ()), grid_mw=0.0 if args.grid_mw is None else args.grid_mw,
             spare_mw=0.0 if args.spare_mw is None else args.spare_mw, water_sites=tuple(water),

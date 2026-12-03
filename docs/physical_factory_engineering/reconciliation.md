@@ -122,7 +122,7 @@ R = 0.25, tier 4 and the default world's crater sockets. Result:
   the handoff) is now a whole number of Mk.3 lanes in the corridor sizing.
 - **"Every crater node Pure"** is an advanced game setting, a scenario
   modifier like R/P/E (Greg, 2026-12-01; A21.10), not a world configuration.
-  Since A22 it is the scenario key `all_nodes_pure`. Declared in research
+  Since A22 the setting is the scenario key `node_purity` (six values; "all_pure" here). Declared in research
   (`--all-pure`, `dune_production_reconciliation_all_pure.csv`), the machine
   schedule is **identical** to the one under default purities, because no
   crater supply binds at these targets. Purity is therefore not what
@@ -135,7 +135,7 @@ On this plan the engine gives (`generalization/dune_reconciled_physical.csv`):
 | per process | 243 | 17 | 352 | 1,288 / 184 | 138,434 | 25,605 | 4,353 |
 | Steel Screws localised | 244 (+1) | 16 | 352 | 1,360 / 184 | 110,325 | 20,321 | 2,387 |
 
-With every node Pure (`scenario.all_nodes_pure`, `dune_reconciled_all_pure_physical.csv`;
+With every node Pure (`scenario.node_purity: all_pure`, `dune_reconciled_all_pure_physical.csv`;
 the same figures as the earlier research emulation, to the last digit), the
 schedule and flows are the same and the ingress differs:
 
@@ -151,12 +151,13 @@ Neither grouping is chosen. Localising trades one whole machine (for the
 production planner to approve) for about half the external flow.
 
 **How the setting entered the scenario (decided by Greg, 2026-12-03; A22):**
-option A, new record versions. `Scenario.all_nodes_pure` is applied at run
+option A, new record versions. `Scenario.node_purity` (all pure, mostly pure,
+default, average, mostly impure, all impure; A22.6) is applied at run
 time where a site's extracted sockets become rates (`site_card.under_scenario`).
 `factory-inputs/2`, `run-inputs/2` and `portfolio-inputs/3` require it, and
-the older versions are refused by name. Resource nodes read Pure under it.
+the older versions are refused by name. Resource nodes follow the setting.
 Whether it covers wells and geysers is undecided, so a site that extracts a
-well satellite under the setting is refused.
+well satellite under any setting but default is refused.
 
 ## 6. Generalization (`generalization/summary.csv`)
 

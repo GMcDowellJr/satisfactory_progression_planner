@@ -51,7 +51,7 @@ BUNDLED_ROOTS = ("tools", "planning_data")
 #: starter again under report_need (A11)
 _SCENARIO = {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
              "project_assembly_requirement_multiplier": 1.0, "input_amount_floor": None,
-             "fluid_rounding_unit": "mL", "all_nodes_pure": False}
+             "fluid_rounding_unit": "mL", "node_purity": "default"}
 _EXTRACTORS = [{"source_kind": "resource_node", "item_id": None, "extractor_class": "Build_MinerMk1_C"},
                {"source_kind": "resource_node", "item_id": "Desc_LiquidOil_C", "extractor_class": "Build_OilPump_C"}]
 TRACE_RUNS = (
@@ -79,7 +79,7 @@ _ROCKY_A = ["BP_ResourceNode153", "BP_ResourceNode109", "BP_ResourceNode108", "B
             "BP_ResourceNode103", "BP_ResourceNode102_2068", "BP_ResourceNode104"]
 _FSCENARIO = {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
               "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-              "fluid_rounding_unit": "mL", "all_nodes_pure": False}
+              "fluid_rounding_unit": "mL", "node_purity": "default"}
 _PT = {"through_tier": 2, "milestones": [], "research": [], "alternates": []}
 RUN_TRACES = (
     {"schema": "run-inputs/2", "playthrough": _PT, "scenario": _FSCENARIO, "phase": 1,

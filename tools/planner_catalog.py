@@ -39,6 +39,7 @@ if str(REPO / "tools") not in sys.path:
     sys.path.insert(0, str(REPO / "tools"))
 
 from production_adapter import FLUID_ROUNDING_VARIANTS, load  # noqa: E402
+from production_adapter.scenario import NODE_PURITY_SETTINGS  # noqa: E402
 from production_adapter.gamedata import (  # noqa: E402
     load_building_recipe_rows, load_project_assembly, load_recipe_rows, load_schematic_rows,
 )
@@ -86,6 +87,7 @@ def catalog(repo: pathlib.Path = REPO) -> dict:
         "goals": list(site_card.GOALS),
         "power_modes": list(factory_run.POWER_MODES),
         "fluid_rounding_units": list(FLUID_ROUNDING_VARIANTS),
+        "node_purity_settings": list(NODE_PURITY_SETTINGS),   # reframe A22
     }
 
 
