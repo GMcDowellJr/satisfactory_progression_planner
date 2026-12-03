@@ -5,14 +5,14 @@ browser (Pyodide 0.27.7 from the CDN). Decisions: reframe record
 (`docs/decisions/site_planner_reframe.md`), Amendments 10 and 20.
 
     picker.html    pick neighborhoods as sites, declare the run, then save the
-                   portfolio-inputs/2 file or run it here
+                   portfolio-inputs/3 file or run it here
     index.html     render a portfolio-plan/1 record (from the picker's run, or
                    a file from `portfolio_run.py --export`)
     planner.html   the run and factory tracks (A20), in tabs: Playthrough
                    (milestones, research, alternates, scenario, generators
-                   built and mix), Run (run-inputs/1 -> run-plan/1), Hand-off
+                   built and mix), Run (run-inputs/2 -> run-plan/1), Hand-off
                    (a neighborhood as the site, every factory declaration),
-                   Factory (factory-inputs/1 -> factory-plan/1)
+                   Factory (factory-inputs/2 -> factory-plan/1)
     worker.js      Pyodide: neighborhoods recompute, portfolio runs, and the
                    planner's ops (catalog, tier, generators, run_plan, handoff,
                    factory)

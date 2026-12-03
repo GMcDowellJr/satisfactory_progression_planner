@@ -10,13 +10,13 @@
 
     Playthrough  milestones owned (a checklist; "through tier N" ticks the set
                  Python means by it, Q2), research, alternates, the scenario
-                 (R, P, E, fluid floor, fluid rounding), and the generators
+                 (R, P, E, fluid floor, fluid rounding, all nodes Pure), and the generators
                  already built with the generation mix (shared by both tracks)
-    Run          run-inputs/1 -> run_plan.run_inputs -> run-plan/1
+    Run          run-inputs/2 -> run_plan.run_inputs -> run-plan/1
     Hand-off     a neighborhood from the neighborhoods/1 export as the site, and
-                 every factory-inputs/1 declaration; the goal mix from the run
+                 every factory-inputs/2 declaration; the goal mix from the run
                  step (run_plan.handoff) or declared here
-    Factory      factory-inputs/1 (from the hand-off or a file) ->
+    Factory      factory-inputs/2 (from the hand-off or a file) ->
                  factory_run.run_inputs -> factory-plan/1
 
   Every figure comes from the repo's Python through worker.js; this page does
@@ -214,6 +214,8 @@ details.tier, ul.list li { border-radius: 8px; }
           <div class="row"><select id="sc-ff-kind"><option value="">—</option><option value="none">none</option><option value="value">a value</option></select>
           <input id="sc-ff" type="number" step="any" min="0" style="width:7em" aria-label="Fluid input floor value" hidden></div></div>
         <label data-key="fluid_rounding_unit"><span>Fluid rounding unit</span><select id="sc-fr"></select></label>
+        <label data-key="all_nodes_pure"><span>All nodes Pure (advanced game setting, reframe A22; resource-well satellites are refused under it)</span>
+          <select id="sc-pure"><option value="">—</option><option value="false">off</option><option value="true">on</option></select></label>
       </div>
     </section>
 
@@ -361,9 +363,9 @@ details.tier, ul.list li { border-radius: 8px; }
 <script>
 "use strict";
 // Pinned by tests/test_site_planner_web.py against the Python side:
-const RUN_SCHEMA = "run-inputs/1";             // run_plan.INPUTS_SCHEMA
+const RUN_SCHEMA = "run-inputs/2";             // run_plan.INPUTS_SCHEMA
 const RUN_PLAN_SCHEMA = "run-plan/1";          // run_plan.PLAN_SCHEMA
-const FACTORY_SCHEMA = "factory-inputs/1";     // factory_run.INPUTS_SCHEMA
+const FACTORY_SCHEMA = "factory-inputs/2";     // factory_run.INPUTS_SCHEMA
 const FACTORY_PLAN_SCHEMA = "factory-plan/1";  // factory_run.PLAN_SCHEMA
 const CATALOG_SCHEMA = "planner-catalog/1";    // planner_catalog.CATALOG_SCHEMA
 const NB_SCHEMA = "neighborhoods/1";           // neighborhoods.EXPORT_SCHEMA
@@ -389,7 +391,7 @@ const fmt = v => v == null ? "—" : typeof v === "number" ? (Number.isInteger(v
 let S = {
   tab: "play",
   milestones: [], research: [], alternates: [],
-  sc: { r: "", p: "", e: "", ffKind: "", ff: "", fr: "" },
+  sc: { r: "", p: "", e: "", ffKind: "", ff: "", fr: "", pure: "" },
   standing: {}, mixKind: "", mix: {},
   run: { phase: "", hzKind: "", hz: "", stat: "", fuel: "" },
   site: null,  // {from, socket_ids, world_config_id}
@@ -520,6 +522,7 @@ function bindScenario() {
   bindValue($("sc-p"), () => S.sc.p, v => S.sc.p = v);
   bindValue($("sc-e"), () => S.sc.e, v => S.sc.e = v);
   bindValue($("sc-fr"), () => S.sc.fr, v => S.sc.fr = v);
+  bindValue($("sc-pure"), () => S.sc.pure, v => S.sc.pure = v);
   bindValue($("sc-ff"), () => S.sc.ff, v => S.sc.ff = v);
   bindValue($("sc-ff-kind"), () => S.sc.ffKind, v => { S.sc.ffKind = v; $("sc-ff").hidden = v !== "value"; });
   $("sc-ff").hidden = S.sc.ffKind !== "value";
@@ -568,6 +571,7 @@ function scenarioDoc() {
   put(s, "project_assembly_requirement_multiplier", num(S.sc.e));
   put(s, "fluid_input_floor", S.sc.ffKind === "none" ? null : S.sc.ffKind === "value" ? num(S.sc.ff) : undefined);
   put(s, "fluid_rounding_unit", S.sc.fr === "" ? undefined : S.sc.fr === "null" ? null : S.sc.fr);
+  put(s, "all_nodes_pure", S.sc.pure === "" || S.sc.pure == null ? undefined : S.sc.pure === "true");
   return s;
 }
 function standingDoc() {
@@ -632,7 +636,7 @@ function marks() {
   mark(q("recipe_input_multiplier"), S.sc.r !== ""); mark(q("machine_power_multiplier"), S.sc.p !== "");
   mark(q("project_assembly_requirement_multiplier"), S.sc.e !== "");
   mark(q("fluid_input_floor"), S.sc.ffKind === "none" || (S.sc.ffKind === "value" && S.sc.ff !== ""));
-  mark(q("fluid_rounding_unit"), S.sc.fr !== ""); mark($("mix-fs"), !!S.mixKind);
+  mark(q("fluid_rounding_unit"), S.sc.fr !== ""); mark(q("all_nodes_pure"), !!S.sc.pure); mark($("mix-fs"), !!S.mixKind);
   for (const row of $("gen-standing").querySelectorAll("[data-gen]")) mark(row, (S.standing[row.dataset.gen] ?? "") !== "");
   const r = k => document.querySelector(`#p-run [data-key="${k}"]`);
   mark(r("phase"), S.run.phase !== ""); mark($("hz-fs"), !!S.run.hzKind && S.run.hz !== "");
@@ -661,7 +665,8 @@ async function adopt(doc, src, host) {
   const str = v => v == null ? "" : String(v);
   S.sc = { r: str(sc.recipe_input_multiplier), p: str(sc.machine_power_multiplier), e: str(sc.project_assembly_requirement_multiplier),
            ffKind: !("fluid_input_floor" in sc) ? "" : sc.fluid_input_floor === null ? "none" : "value", ff: str(sc.fluid_input_floor),
-           fr: !("fluid_rounding_unit" in sc) ? "" : sc.fluid_rounding_unit === null ? "null" : sc.fluid_rounding_unit };
+           fr: !("fluid_rounding_unit" in sc) ? "" : sc.fluid_rounding_unit === null ? "null" : sc.fluid_rounding_unit,
+           pure: typeof sc.all_nodes_pure === "boolean" ? String(sc.all_nodes_pure) : "" };
   S.standing = Object.fromEntries(Object.entries(doc.standing_generators || {}).map(([k, v]) => [k, str(v)]));
   S.mixKind = !("generation_mix" in doc) ? "" : doc.generation_mix === null ? "none" : "shares";
   S.mix = Object.fromEntries(Object.entries(doc.generation_mix || {}).map(([k, v]) => [k, str(v)]));

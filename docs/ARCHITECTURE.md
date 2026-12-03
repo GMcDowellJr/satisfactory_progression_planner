@@ -4,8 +4,10 @@
   changes. Decision records stay immutable and are amended forward; this
   document says which of them govern.
 - Adopted: site-planner reframe Amendments 15–18 (decided by Greg, 2026-11-17);
-  A21, physical factory engineering (Greg, 2026-12-01).
-- Last revised: 2026-12-01 (reframe A21: physical factory engineering).
+  A21, physical factory engineering (Greg, 2026-12-01); A22, the all-Pure node
+  setting as a scenario key (Greg, 2026-12-03).
+- Last revised: 2026-12-03 (reframe A22: the all-Pure node setting as a scenario
+  key; factory-inputs/2, run-inputs/2, portfolio-inputs/3).
 - Scope: the whole repository. `planning_data/ARCHITECTURE.md` covers the data
   layout only.
 
@@ -110,6 +112,7 @@ module is not built yet.
 |---|---|---|
 | Item, recipe, building identity | `gamedata` | resource_authority (carried, A15.4) |
 | R / P / E transforms, rounding | `scenario.Scenario` | demand §3.2.4–3.2.5, A2, A5, A6; reframe A7 |
+| All-Pure node setting (advanced game setting) | `scenario.Scenario.node_purity`, applied to a site's extracted sockets by `site_card.under_scenario` in `factory_run` and `portfolio_run`; wells under it refused (undecided) | reframe **A21.10**, **A22** |
 | Sub-1× floor | `scenario` | A15.2 (B4): solids fixed at 1 (`SOLID_INPUT_FLOOR`, R4); fluid floor declared (`fluid_input_floor`), open until the 0.25× Plastic read |
 | Recipe set at a tier | `progression.unlocks.at_tier` | LP §18 rule (carried) |
 | Availability from milestones owned | `progression.availability` (R5); grant joins shared with `at_tier` (`unlocks.recipe_grants`, `extractors_open`, `generators_open`) | A15.2 (Q2) |
@@ -140,13 +143,13 @@ module is not built yet.
 
 | Record | Producer | Status |
 |---|---|---|
-| `portfolio-inputs/2` | picker, `portfolio_run --inputs` | current (`/1` refused by name, reframe A11.3). Scenario keys pinned (`SCENARIO_KEYS_V2`); `input_amount_floor` null or 1 only (R4) |
-| `portfolio-plan/1` | `portfolio_run --export`, worker | current; its echoed scenario gained `fluid_input_floor` (additive, R4) |
+| `portfolio-inputs/3` | picker, `portfolio_run --inputs` | current (A22): /2 plus `scenario.all_nodes_pure`; `/1` and `/2` refused by name. Scenario keys pinned (`SCENARIO_KEYS_V3`); `input_amount_floor` null or 1 only (R4) |
+| `portfolio-plan/1` | `portfolio_run --export`, worker | current; its echoed scenario gained `fluid_input_floor` (additive, R4) and `all_nodes_pure` (additive, A22) |
 | `neighborhoods/1` | `neighborhoods.py` | current |
 | `district-plan/1` | `district_run.py` | deprecated with its CLI; no consumer in the repo |
-| `factory-inputs/1` | hand-written, or the run planner (R9) | current (R7): every key required, unknown keys refused; `power_statistic`, `fuel_byproducts`, `standing_generators`, `generation_mix` and `power_from_site` declared |
-| `factory-plan/1` | `factory_run.py --export`, worker | current (R7): echoes its inputs; per-socket marks, lanes, power by the draw |
-| `run-inputs/1` | `planner.html`, hand-written | current (A20): every key required, unknown keys refused (`run_plan.run_inputs`); playthrough and scenario shaped as in `factory-inputs/1` |
+| `factory-inputs/2` | hand-written, or the run planner (R9) | current (A22: /1 plus `scenario.all_nodes_pure`; /1 refused by name). R7: every key required, unknown keys refused; `power_statistic`, `fuel_byproducts`, `standing_generators`, `generation_mix` and `power_from_site` declared |
+| `factory-plan/1` | `factory_run.py --export`, worker | current (R7): echoes its inputs (so `factory-inputs/2`'s scenario, A22); per-socket marks, lanes, power by the draw |
+| `run-inputs/2` | `planner.html`, hand-written | current (A22: /1 plus `scenario.all_nodes_pure`; /1 refused by name). A20: every key required, unknown keys refused (`run_plan.run_inputs`); playthrough and scenario shaped as in `factory-inputs/2` |
 | `run-plan/1` | `run_plan.py --export`, worker | current (R9): horizon, one-machine ceiling, parts, blocked parts with their unlocks, plan, power diagnostic |
 | `planner-catalog/1` | `planner_catalog.catalog`, worker | current (A20): the planner page's choices and names; read only by the page |
 | `physical-declarations/1` | hand-written | current (A21): grid, region, world extract, flow allocation, lanes per foundation, grouping, locks, policy, library |
@@ -198,7 +201,9 @@ Current, in force:
   - **A20** (2026-11-18: the planner page, tabs; `run-inputs/1`; milestones as a
     checklist with the tier as a button; the hand-off's site from the neighborhood export, as a start, A20.6);
   - **A21** (2026-12-01: physical factory engineering, extending the factory
-    planner; A21.2 is Greg's, A21.3 is Claude's reading);
+    planner; A21.2 is Greg's, A21.3 is Claude's reading; A21.10 all-Pure is scenario);
+  - **A22** (2026-12-03: the all-Pure node setting as a scenario key; new record
+    versions; wells and geysers undecided);
   - A12: only Greg's stated facts in A12.2; A12.3 is a proposal.
 - `demand_expansion_scope_and_site_capacity.md`: A5 and A6 (in-game reads,
   post-reframe).
@@ -244,9 +249,9 @@ Everything else under `docs/decisions/`, `docs/plans/` and `docs/product/` is
 - Storage withdrawals: ignored (A16.1).
 - Physical engineering (A21.9): the objective profile, in-game module
   geometry, the handoff PNGs, and which factory type comes next.
-- "Every node Pure" is an advanced game setting, so it is a scenario modifier
-  like R/P/E (Greg, A21.10). It is not implemented, and how it enters the
-  closed `scenario` blocks of the input records is open. SFMD import and cross-district opportunity cost
+- "Every node Pure": a scenario key since A22 (Greg, 2026-12-03, option A).
+  Whether it covers resource-well satellites and geysers is open; a site that
+  extracts a well under the setting is refused until Greg decides. SFMD import and cross-district opportunity cost
   are deferred.
 - **Fixed 2026-11-17 (decided by Greg):** `solve_portfolio` with a declared
   `target_scale` (reframe A13) and bill units of 5 or more came back Infeasible from

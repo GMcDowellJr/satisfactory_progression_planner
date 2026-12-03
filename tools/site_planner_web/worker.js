@@ -13,10 +13,10 @@
 // is reported by its path, never skipped.
 //
 // Messages in:  {id, op, arg}; op is
-//   picker:  "boot" | "pairs" | "neighborhoods" | "run" (portfolio-inputs/2)
+//   picker:  "boot" | "pairs" | "neighborhoods" | "run" (portfolio-inputs/3)
 //   planner: "catalog" | "tier" (milestones through tier N) | "generators"
-//            (classes a playthrough owns) | "run_plan" (run-inputs/1) |
-//            "handoff" ({run, decl} -> factory-inputs/1) | "factory" (factory-inputs/1)
+//            (classes a playthrough owns) | "run_plan" (run-inputs/2) |
+//            "handoff" ({run, decl} -> factory-inputs/2) | "factory" (factory-inputs/2)
 // A Python refusal is passed back as Python worded it (its last line).
 // Messages out: {id, ok: true, result, ms} | {id, ok: false, error, boot}
 //               {status: "..."} while booting

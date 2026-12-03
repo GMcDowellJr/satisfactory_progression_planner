@@ -1707,3 +1707,82 @@ not purity alone.
 
 A21.9 question 2 is replaced by: how should the setting enter the scenario?
 The options are in `docs/physical_factory_engineering/reconciliation.md` §5.
+
+## Amendment 22 — 2026-12-03. The all-Pure node setting as a scenario key
+
+### A22.1 What raised it
+
+A21.10 recorded Greg's fact (2026-12-01): every node Pure is one of the
+game's advanced settings, like the R/P/E multipliers. It is scenario, not
+world data. It offered two ways in: new record versions, or an in-place
+migration that would break the "every key required" rule.
+
+### A22.2 Decided by Greg, 2026-12-03 (holds until proven wrong)
+
+- **Option A: new record versions.** The scenario gains a required key;
+  `factory-inputs/2`, `run-inputs/2` and `portfolio-inputs/3` carry it, and
+  the older versions are refused by name, never read as "off".
+- **Wells and geysers: unsure.** Whether the setting covers resource-well
+  satellites and geysers is not known.
+
+### A22.3 Built (Claude's reading; Greg may reverse any of it)
+
+- `Scenario.all_nodes_pure` (true or false; a truthy non-boolean is refused).
+  It is not part of `is_canonical`, which concerns recipe, power and Project
+  Assembly values, and `canonical()` drops it: `canonical_mw` is the
+  machines' draw at 1x.
+- `Scenario.node_purity(socket_id, source_kind, purity)` owns the rule:
+  - without the setting, the configured purity;
+  - with it, Pure for a `resource_node`;
+  - any other kind is **refused by name** (`NodePurityUndecided`), because
+    A22.2 leaves wells and geysers undecided and a guess either way would
+    move a figure.
+- `site_card.under_scenario(sockets, scenario, socket_ids)` applies the rule
+  to a site's EXTRACTED sockets, at run time. World rows are never edited.
+  Cores and geysers are never extracted by the site card, so a site holding
+  one is unaffected; a site that extracts a well satellite under the setting
+  is refused.
+- It is applied where purity becomes an extraction rate: `factory_run`
+  (supply, mark choice and step-down) and `portfolio_run.run` (every site's
+  caps).
+- `neighborhoods/1` is unchanged: it counts sockets by their configured
+  purity and carries no scenario.
+- **Records.**
+  - `factory-inputs/2` = /1 + `scenario.all_nodes_pure`.
+  - `run-inputs/2` = /1 + the same key. `to_factory_inputs` writes
+    `factory-inputs/2` and carries the setting through the hand-off.
+  - `portfolio-inputs/3` = /2 + the same key, and nothing else: it still
+    carries the legacy `input_amount_floor`.
+  - Older versions are refused with what to add.
+  - `factory-plan/1`, `run-plan/1` and `portfolio-plan/1` echo the scenario,
+    so they gain the key additively, as `fluid_input_floor` was added in R4.
+  - CLIs: `--all-nodes-pure` on `portfolio_run` and `run_plan`.
+- **Pages.**
+  - `planner.html` (Playthrough tab, Scenario) and `picker.html` each gain
+    an explicit control (—, off, on) with no pre-filled choice. It is marked
+    undeclared until set, and Python refuses an undeclared key by name.
+  - Checked in Chromium with Pyodide: the planner writes `run-inputs/2` with
+    the key, and in-browser Python runs a `factory-inputs/2` with the setting
+    on at the same scale as the container (30.968 against 15.484 off, the
+    Rocky test site). It refuses a `factory-inputs/1` by name.
+
+### A22.4 Measured 2026-12-03 (cloud container, branch `claude/gallant-carson-84j51v`)
+
+- `tests/test_all_nodes_pure.py` (15 tests). Six Normal iron nodes on Mk.1
+  miners cap at 360/min, and at 720/min under the setting. A well satellite
+  is refused under it and accepted without it. The old versions are refused
+  by name, and the hand-off carries the key.
+- Mutation-checked: dropping the setting in `site_card.under_scenario`,
+  treating every kind as Pure, and skipping the application in `factory_run`
+  each fail tests (4, 2 and 2 failures).
+- The research driver now declares the key instead of emulating it (A21.10),
+  and its outputs are unchanged: the same schedule, and the same layout
+  figures to the last digit.
+- Container suite: 1736 passed, 1 skipped (1720 passed, 1 skipped at `46073d3`
+  before A22).
+
+### A22.5 Open
+
+- Wells and geysers under the setting (A22.2).
+- Whether `neighborhoods/1` should take a scenario so its counts can follow
+  the setting.

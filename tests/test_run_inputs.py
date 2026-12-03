@@ -1,6 +1,6 @@
 """run_plan.run_inputs and run_plan.handoff: the run track from documents (reframe A20).
 
-The browser planner declares a run as run-inputs/1 and hands a step to the
+The browser planner declares a run as run-inputs/2 (/1 plus scenario.all_nodes_pure, reframe A22) and hands a step to the
 factory track with every factory declaration explicit. Both are checked in
 Python, so the page shows Python's refusal and never fills a gap itself.
 """
@@ -42,11 +42,11 @@ F = _module("factory_run")
 
 def _run(**over):
     doc = {
-        "schema": "run-inputs/1",
+        "schema": "run-inputs/2",
         "playthrough": {"through_tier": 2, "milestones": [], "research": [], "alternates": []},
         "scenario": {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
                      "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-                     "fluid_rounding_unit": "mL"},
+                     "fluid_rounding_unit": "mL", "all_nodes_pure": False},
         "phase": 1, "horizon_min": None, "horizon_fraction": 1.0,
         "power_statistic": "mean", "fuel_byproducts": "power",
         "standing_generators": {}, "generation_mix": None,
@@ -101,7 +101,7 @@ def test_missing_and_unknown_keys_are_refused():
 
 
 @pytest.mark.parametrize("over, match", [
-    ({"schema": "run-inputs/0"}, "this reads run-inputs/1"),
+    ({"schema": "run-inputs/0"}, "this reads run-inputs/2"),
     ({"phase": "1"}, "phase: a whole number"),
     ({"phase": True}, "phase: a whole number"),
     ({"power_statistic": None}, "power_statistic None"),

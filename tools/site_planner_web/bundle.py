@@ -19,7 +19,7 @@ module imported under the repo:
     planner_catalog.catalog, tier_milestones, generators_owned
                                  (the planner page's choices, reframe A20)
     run_plan.run_inputs + record + report (a phase that plans and one that is blocked)
-    run_plan.handoff             (that phase to factory-inputs/1)
+    run_plan.handoff             (that phase to factory-inputs/2)
     factory_run.run_inputs + record + report (the hand-off's document; a declared
                                  power site at tier 4, so the supply check
                                  loads; and the same site in grid mode)
@@ -51,21 +51,21 @@ BUNDLED_ROOTS = ("tools", "planning_data")
 #: starter again under report_need (A11)
 _SCENARIO = {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
              "project_assembly_requirement_multiplier": 1.0, "input_amount_floor": None,
-             "fluid_rounding_unit": "mL"}
+             "fluid_rounding_unit": "mL", "all_nodes_pure": False}
 _EXTRACTORS = [{"source_kind": "resource_node", "item_id": None, "extractor_class": "Build_MinerMk1_C"},
                {"source_kind": "resource_node", "item_id": "Desc_LiquidOil_C", "extractor_class": "Build_OilPump_C"}]
 TRACE_RUNS = (
-    {"schema": "portfolio-inputs/2", "world_config_id": "default_502094", "tier": 2, "declared_recipes": [],
+    {"schema": "portfolio-inputs/3", "world_config_id": "default_502094", "tier": 2, "declared_recipes": [],
      "scenario": _SCENARIO, "goal": "balanced", "bill": {"phases": [1], "tiers": [1, 2]},
      "extraction_clock": 1.0, "extractors": _EXTRACTORS[:1], "power_mode": "grid", "grid_mw": 60.0, "spare_mw": 0.0,
      "sites": [{"label": "starter", "socket_ids": ["BP_ResourceNode103", "BP_ResourceNode106"],
                 "pumps_water": False, "supply": []}]},
-    {"schema": "portfolio-inputs/2", "world_config_id": "default_502094", "tier": 6, "declared_recipes": [],
+    {"schema": "portfolio-inputs/3", "world_config_id": "default_502094", "tier": 6, "declared_recipes": [],
      "scenario": _SCENARIO, "goal": "balanced", "bill": {"phases": [3], "tiers": [5, 6]},
      "extraction_clock": 1.0, "extractors": _EXTRACTORS, "power_mode": "grid", "grid_mw": 0.0, "spare_mw": 0.0,
      "sites": [{"label": "oil", "socket_ids": ["BP_ResourceNode98"], "pumps_water": True, "supply": []}]},
     # A11: the report_need path (fuel join reads the unlock tables)
-    {"schema": "portfolio-inputs/2", "world_config_id": "default_502094", "tier": 2, "declared_recipes": [],
+    {"schema": "portfolio-inputs/3", "world_config_id": "default_502094", "tier": 2, "declared_recipes": [],
      "scenario": _SCENARIO, "goal": "balanced", "bill": {"phases": [1], "tiers": [1, 2]},
      "extraction_clock": 1.0, "extractors": _EXTRACTORS[:1], "power_mode": "report_need", "grid_mw": 0.0,
      "spare_mw": 0.0, "sites": [{"label": "starter", "socket_ids": ["BP_ResourceNode103", "BP_ResourceNode106"],
@@ -79,13 +79,13 @@ _ROCKY_A = ["BP_ResourceNode153", "BP_ResourceNode109", "BP_ResourceNode108", "B
             "BP_ResourceNode103", "BP_ResourceNode102_2068", "BP_ResourceNode104"]
 _FSCENARIO = {"recipe_input_multiplier": 1.0, "machine_power_multiplier": 1.0,
               "project_assembly_requirement_multiplier": 1.0, "fluid_input_floor": None,
-              "fluid_rounding_unit": "mL"}
+              "fluid_rounding_unit": "mL", "all_nodes_pure": False}
 _PT = {"through_tier": 2, "milestones": [], "research": [], "alternates": []}
 RUN_TRACES = (
-    {"schema": "run-inputs/1", "playthrough": _PT, "scenario": _FSCENARIO, "phase": 1,
+    {"schema": "run-inputs/2", "playthrough": _PT, "scenario": _FSCENARIO, "phase": 1,
      "horizon_min": None, "horizon_fraction": 1.0, "power_statistic": "mean",
      "fuel_byproducts": "power", "standing_generators": {}, "generation_mix": None},
-    {"schema": "run-inputs/1", "playthrough": {**_PT, "through_tier": 3}, "scenario": _FSCENARIO,
+    {"schema": "run-inputs/2", "playthrough": {**_PT, "through_tier": 3}, "scenario": _FSCENARIO,
      "phase": 2, "horizon_min": None, "horizon_fraction": 0.25, "power_statistic": "mean",
      "fuel_byproducts": "power", "standing_generators": {}, "generation_mix": None},
 )
@@ -94,7 +94,7 @@ HANDOFF_TRACE = {"world_config_id": "default_502094", "label": "rocky", "socket_
                  "power_statistic": "mean", "fuel_byproducts": "power", "power_from_site": False,
                  "goal": "balanced", "grid_mw": 0.0, "spare_mw": 0.0,
                  "infrastructure_policy": "highest_then_step_down", "fixed_rate": True}
-_FACTORY = {"schema": "factory-inputs/1", "world_config_id": "default_502094",
+_FACTORY = {"schema": "factory-inputs/2", "world_config_id": "default_502094",
             "playthrough": {**_PT, "through_tier": 4}, "scenario": _FSCENARIO,
             "site": {"label": "rocky", "socket_ids": _ROCKY_A,
                      "supply": [{"item_id": "Desc_Coal_C", "rate_per_min": 1000.0}], "pumps_water": False},

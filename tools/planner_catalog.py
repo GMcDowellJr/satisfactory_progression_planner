@@ -95,7 +95,7 @@ def tier_milestones(repo: pathlib.Path, tier: int) -> list[str]:
 
 
 def generators_owned(repo: pathlib.Path, pt: dict) -> list[dict]:
-    """`pt` is a playthrough object as in run-inputs/1 and factory-inputs/1."""
+    """`pt` is a playthrough object as in run-inputs/2 and factory-inputs/2."""
     state = playthrough(repo, through_tier=pt["through_tier"], milestones=pt["milestones"],
                         research=pt["research"], alternates=pt["alternates"])
     return [{"generator_class": c, "obtained_with": name, "tier": tier}

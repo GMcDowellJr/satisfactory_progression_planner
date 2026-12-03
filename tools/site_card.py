@@ -191,6 +191,27 @@ def load_sockets(repo: pathlib.Path, world_config_id: str) -> tuple[Socket, ...]
     return join_sockets(sockets, assignments, world_config_id)
 
 
+def under_scenario(
+    sockets: tuple[Socket, ...], scenario, socket_ids,
+) -> tuple[Socket, ...]:
+    """`sockets` with each EXTRACTED socket of `socket_ids` at the purity the
+    scenario yields it at (`Scenario.node_purity`, reframe A22: the game's
+    all-Pure setting). The world configuration's rows are never edited; the
+    setting is applied here, at run time, where a site's sockets are about to
+    become extraction rates. Sockets outside the site, and kinds the site card
+    does not extract (cores, geysers), pass unchanged. A kind the setting may
+    or may not cover refuses by name inside `node_purity`.
+    """
+    if not scenario.all_nodes_pure:
+        return sockets
+    wanted = set(socket_ids)
+    return tuple(
+        dataclasses.replace(s, purity=scenario.node_purity(s.socket_id, s.source_kind, s.purity))
+        if s.socket_id in wanted and s.source_kind not in NOT_EXTRACTED else s
+        for s in sockets
+    )
+
+
 def sockets_within(
     sockets: tuple[Socket, ...], east_m: float, north_m: float, radius_m: float,
 ) -> tuple[str, ...]:

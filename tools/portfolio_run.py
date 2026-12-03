@@ -73,7 +73,8 @@ when the record was made (null from record() unless supplied; export()
 always supplies it).
 
 **Inputs (`--inputs PATH`, 2026-10-23, handoff 14:48 action 2).** A
-portfolio-inputs/2 document (/1 plus `power_mode`, A11) declares the whole run: sites by socket id (as
+portfolio-inputs/3 document (/1 plus `power_mode`, A11; /3 adds `scenario.all_nodes_pure`,
+A22) declares the whole run: sites by socket id (as
 the picker, tools/site_planner_web/picker.html, writes them), every other
 input, and the full Scenario. Every key is required and unknown keys are
 refused (run_inputs). The CLI flags build the same document (inputs_doc),
@@ -302,7 +303,9 @@ def run(
         )
     data = load(repo, scenario)
     _, rates = load_logistics(repo)
-    sockets = site_card.load_sockets(repo, world_config_id)
+    # reframe A22: the all-Pure setting, applied to every site's extracted sockets
+    sockets = site_card.under_scenario(site_card.load_sockets(repo, world_config_id), scenario,
+                                       [sid for spec in specs for sid in spec.socket_ids])
     claimed: dict[str, str] = {}
     for spec in specs:
         for sid in spec.socket_ids:
@@ -780,18 +783,20 @@ def export(pr: PortfolioRun, data: ReferenceData, path: pathlib.Path,
 
 #: the inputs document's schema tag (handoff 2026-10-23 14:48 action 2: the
 #: picker hands a run to portfolio_run as sites by socket id)
-INPUTS_SCHEMA = "portfolio-inputs/2"
-#: The scenario keys a /2 document carries: fixed, so the wire format does not
-#: follow `Scenario`'s fields. R4 (2026-11-17, reframe A15.2 B4) added
+INPUTS_SCHEMA = "portfolio-inputs/3"
+#: The scenario keys a /3 document carries: fixed, so the wire format does not
+#: follow `Scenario`'s fields. /3 is /2 plus `all_nodes_pure` (reframe A22: the
+#: game's all-Pure setting, a scenario key like R/P/E), nothing else. R4 (2026-11-17, reframe A15.2 B4) added
 #: `Scenario.fluid_input_floor`; /2 still carries the legacy
 #: `input_amount_floor`, where null or 1 keep their meaning (1 = fluids at 1 m3;
 #: solids are floored at 1 below 1x by observation) and 0 is refused by Scenario.
-SCENARIO_KEYS_V2 = ("recipe_input_multiplier", "machine_power_multiplier",
+SCENARIO_KEYS_V3 = ("recipe_input_multiplier", "machine_power_multiplier",
                     "project_assembly_requirement_multiplier", "input_amount_floor",
-                    "fluid_rounding_unit")
+                    "fluid_rounding_unit", "all_nodes_pure")
 #: A11 added power_mode; a /1 document is refused by name (no default read in)
 PAST_INPUTS = {"portfolio-inputs/1": "it has no power_mode (A11); add \"power_mode\": \"grid\" to run it "
-                                     "as before, or \"report_need\", and set schema " + "portfolio-inputs/2"}
+                                     "as before, or \"report_need\", and set schema " + "portfolio-inputs/2",
+               "portfolio-inputs/2": "it has no scenario.all_nodes_pure (reframe A22); add \"all_nodes_pure\": false to run it as before, or true for the game's all-Pure setting, and set schema " + "portfolio-inputs/3"}
 #: every key is required: an inputs document declares the whole run, so
 #: nothing here falls back to a default the reader did not see
 INPUT_KEYS = ("schema", "world_config_id", "tier", "declared_recipes", "scenario", "goal", "bill",
@@ -810,7 +815,7 @@ def _keys(where: str, obj, want: tuple[str, ...]) -> None:
 
 
 def run_inputs(doc: dict, repo: pathlib.Path = REPO) -> tuple[PortfolioRun, Scenario]:
-    """Run a portfolio-inputs/2 document. Its shape is checked here, every
+    """Run a portfolio-inputs/3 document. Its shape is checked here, every
     key required, unknown keys refused; its content is checked where it
     always is (run(), site_card: unknown or repeated sockets, Water, goal)."""
     if isinstance(doc, dict) and doc.get("schema") in PAST_INPUTS:
@@ -819,7 +824,7 @@ def run_inputs(doc: dict, repo: pathlib.Path = REPO) -> tuple[PortfolioRun, Scen
     if doc["schema"] != INPUTS_SCHEMA:
         raise PortfolioRunError(f"inputs schema {doc['schema']!r}, this reads {INPUTS_SCHEMA}")
     _keys("inputs.bill", doc["bill"], ("phases", "tiers"))
-    _keys("inputs.scenario", doc["scenario"], SCENARIO_KEYS_V2)
+    _keys("inputs.scenario", doc["scenario"], SCENARIO_KEYS_V3)
     if not isinstance(doc["extractors"], list) or not isinstance(doc["sites"], list):
         raise PortfolioRunError("inputs: extractors and sites are lists")
     for n, e in enumerate(doc["extractors"]):
@@ -847,29 +852,29 @@ def run_inputs(doc: dict, repo: pathlib.Path = REPO) -> tuple[PortfolioRun, Scen
     return pr, scenario
 
 
-def _scenario_v2(scenario: Scenario) -> dict:
+def _scenario_v3(scenario: Scenario) -> dict:
     """The /2 scenario object. A fluid floor declared other than through the
     legacy key has no /2 spelling, so it is refused rather than dropped."""
     if scenario.fluid_input_floor is not None and scenario.input_amount_floor is None:
         raise PortfolioRunError(
-            "portfolio-inputs/2 cannot carry fluid_input_floor; declare "
+            "portfolio-inputs/3 cannot carry fluid_input_floor; declare "
             "input_amount_floor=1 (fluids at 1 m3) or run at 1x and above"
         )
-    return {k: getattr(scenario, k) for k in SCENARIO_KEYS_V2}
+    return {k: getattr(scenario, k) for k in SCENARIO_KEYS_V3}
 
 
 def inputs_doc(specs: tuple[site_card.SiteSpec, ...], *, world_config_id: str, tier: int,
                declared_recipes: tuple[str, ...], scenario: Scenario, goal: str,
                bill_phases: tuple[int, ...], bill_tiers: tuple[int, ...], grid_mw: float,
                spare_mw: float, water_sites: tuple[str, ...], power_mode: str = "grid") -> dict:
-    """The portfolio-inputs/2 document for a run declared by CLI flags, so
+    """The portfolio-inputs/3 document for a run declared by CLI flags, so
     both entry points go through run_inputs and every record echoes the
     inputs that made it. A circle site (--site) is written as the socket ids
     it caught."""
     first = specs[0]
     return {
         "schema": INPUTS_SCHEMA, "world_config_id": world_config_id, "tier": tier,
-        "declared_recipes": list(declared_recipes), "scenario": _scenario_v2(scenario),
+        "declared_recipes": list(declared_recipes), "scenario": _scenario_v3(scenario),
         "goal": goal, "bill": {"phases": list(bill_phases), "tiers": list(bill_tiers)},
         "extraction_clock": first.extraction_clock,
         "extractors": [{"source_kind": k, "item_id": i, "extractor_class": c}
@@ -911,6 +916,9 @@ def main(argv=None) -> int:
     ap.add_argument("--extractor", action="append", type=site_card._extractor_arg)
     ap.add_argument("--clock", type=float)
     ap.add_argument("--recipe-multiplier", type=float)
+    ap.add_argument("--all-nodes-pure", action="store_const", const=True, default=None,
+                    help="the game's advanced all-Pure setting (reframe A22); absent: purities "
+                         "as the world configuration assigns them")
     ap.add_argument("--bill-phase", action="append", type=int)
     ap.add_argument("--bill-tier", action="append", type=int)
     ap.add_argument("--goal", choices=tuple(site_card.GOALS), help="default balanced")
@@ -929,6 +937,7 @@ def main(argv=None) -> int:
                     help="write the run as one JSON record here (schema portfolio-plan/1)")
     args = ap.parse_args(argv)
     run_flags = ("site", "world", "tier", "recipe", "extractor", "clock", "recipe_multiplier",
+                 "all_nodes_pure",
                  "bill_phase", "bill_tier", "goal", "supply", "water", "grid_mw", "spare_mw", "power")
     if args.inputs is not None:
         given = ["--" + f.replace("_", "-") for f in run_flags if getattr(args, f) is not None]
@@ -967,7 +976,8 @@ def main(argv=None) -> int:
             ap.error(f"--supply names sites that are not declared: {stray}")
         doc = inputs_doc(
             specs, world_config_id=world, tier=args.tier, declared_recipes=tuple(args.recipe or ()),
-            scenario=Scenario(recipe_input_multiplier=args.recipe_multiplier),
+            scenario=Scenario(recipe_input_multiplier=args.recipe_multiplier,
+                              all_nodes_pure=bool(args.all_nodes_pure)),
             goal=args.goal or "balanced", bill_phases=tuple(args.bill_phase or ()),
             bill_tiers=tuple(args.bill_tier or ()), grid_mw=0.0 if args.grid_mw is None else args.grid_mw,
             spare_mw=0.0 if args.spare_mw is None else args.spare_mw, water_sites=tuple(water),

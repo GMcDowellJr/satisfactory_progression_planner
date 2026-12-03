@@ -51,6 +51,18 @@ _ML_PER_M3 = 1000
 SOLID_INPUT_FLOOR = 1
 
 
+#: The one socket kind the all-Pure setting is known to cover. Greg, 2026-12-03
+#: (reframe A22): every resource node reads Pure under the setting; whether it
+#: also covers resource-well satellites and geysers is not yet known, so those
+#: are refused under the setting rather than guessed (`node_purity`).
+ALL_PURE_KINDS = ("resource_node",)
+PURE = "pure"
+
+
+class NodePurityUndecided(ValueError):
+    """The all-Pure setting meets a socket kind it may or may not cover (A22)."""
+
+
 class FluidFloorUndeclared(ValueError):
     """Below 1x the fluid floor's unit is unobserved (demand A5.2), so it is declared."""
 
@@ -107,6 +119,15 @@ class Scenario:
         figure computed under it is unchanged. 0 (solids allowed to reach zero)
         contradicts A5.1 and any other value never had a reading; both are
         refused by name. New callers declare `fluid_input_floor`.
+    all_nodes_pure
+        The game's advanced setting that makes every resource node Pure. A
+        scenario setting like R/P/E, not world data (Greg, 2026-12-01, reframe
+        A21.10; adopted as a scenario key in A22, Greg 2026-12-03): canonical
+        and configured purities stay as extracted, and `node_purity` applies
+        the setting where a socket's purity becomes an extraction rate. False
+        leaves every purity as the world configuration assigns it. Not part of
+        `is_canonical`, which is about recipe, power and Project Assembly
+        values; purity never touches a recipe.
     """
 
     recipe_input_multiplier: float = 1.0
@@ -115,8 +136,11 @@ class Scenario:
     input_amount_floor: float | None = None
     fluid_rounding_unit: str | None = FLUID_ROUNDING_UNIT
     fluid_input_floor: float | None = None
+    all_nodes_pure: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.all_nodes_pure, bool):
+            raise TypeError(f"all_nodes_pure must be true or false, got {self.all_nodes_pure!r}")
         if self.fluid_rounding_unit not in FLUID_ROUNDING_VARIANTS:
             raise ValueError(
                 f"fluid_rounding_unit must be one of {FLUID_ROUNDING_VARIANTS}, "
@@ -213,6 +237,26 @@ class Scenario:
                 scaled = floor
         return float(scaled)
 
+    def node_purity(self, socket_id: str, source_kind: str, purity: str) -> str:
+        """The purity an EXTRACTED socket yields at under this scenario (A22).
+
+        Without the setting, the purity the world configuration assigns. With
+        it, Pure for a resource node. For any other kind it refuses by name:
+        whether the setting covers resource-well satellites (or geysers) is
+        not known (Greg, 2026-12-03), and guessing either way would move a
+        figure. Callers pass only sockets they extract; a site that does not
+        extract a well is unaffected.
+        """
+        if not self.all_nodes_pure:
+            return purity
+        if source_kind in ALL_PURE_KINDS:
+            return PURE
+        raise NodePurityUndecided(
+            f"{socket_id}: a {source_kind} under all_nodes_pure. Whether the game's all-Pure "
+            "setting covers this kind is not decided (reframe A22); leave the socket out of "
+            "the site, or run without the setting"
+        )
+
     def apply_output_rate(self, rate_per_min: float) -> float:
         """Identity. Present so callers never have to remember the asymmetry."""
         return rate_per_min
@@ -250,6 +294,9 @@ class Scenario:
 
     def canonical(self) -> "Scenario":
         """The unmodified scenario, for computing `PowerReport.canonical_mw`."""
+        # all_nodes_pure is dropped with the rest: this serves
+        # PowerReport.canonical_mw, the machines' draw at 1x, which purity
+        # never changes.
         return Scenario(fluid_rounding_unit=self.fluid_rounding_unit)
 
 
