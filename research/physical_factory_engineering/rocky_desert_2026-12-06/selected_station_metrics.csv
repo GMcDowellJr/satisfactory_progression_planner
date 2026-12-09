@@ -1,0 +1,4 @@
+scenario,approach_item_m,weighted_approach_cost,approach_m,shaft_count,shaft_lifts,transfer_deck_instances,max_approach_clearance_m,unserved
+independent,232136.0,379962.40355555556,1464,3,11,8,167.21481481481482,0
+split_upper,246920.0,281249.37362962967,2320,3,17,2,137.6172839506173,0
+stepped,223640.0,255413.61896296297,1416,3,11,2,137.6172839506173,0
